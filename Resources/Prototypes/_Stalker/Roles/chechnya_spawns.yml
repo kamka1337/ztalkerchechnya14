@@ -122,7 +122,8 @@
     job_id: ChechnyaCRIShooter
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -135,7 +136,8 @@
     job_id: ChechnyaCRIMedic
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -148,7 +150,8 @@
     job_id: ChechnyaCRIRPK
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -161,7 +164,8 @@
     job_id: ChechnyaCRISpec
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -174,7 +178,8 @@
     job_id: ChechnyaCRIGrenadier
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -187,7 +192,8 @@
     job_id: ChechnyaCRIPKM
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -200,7 +206,8 @@
     job_id: ChechnyaCRISniper
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer
 
 - type: entity
@@ -213,5 +220,6 @@
     spawn_type: LateJoin
   - type: Sprite
     layers:
-      - state: red
+      - state: green
+        color: "#FF4444"
       - state: security_officer

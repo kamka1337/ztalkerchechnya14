@@ -16,7 +16,7 @@
 
 - type: lobbyBackground
   id: stalker_bg_5
-  background: /Textures/_Stalker/LobbyScreens/combat_mi8_assault.png
+  background: /Textures/_Stalker/LobbyScreens/combat_spetsnaz_gorka.png
 
 - type: lobbyBackground
   id: stalker_bg_6

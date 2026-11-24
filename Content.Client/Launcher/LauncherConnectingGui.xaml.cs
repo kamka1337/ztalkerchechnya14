@@ -26,7 +26,7 @@ namespace Content.Client.Launcher
             "/Textures/_Stalker/LobbyScreens/combat_squad_rpg.png",
             "/Textures/_Stalker/LobbyScreens/combat_artillery.png",
             "/Textures/_Stalker/LobbyScreens/combat_grozny_palace.png",
-            "/Textures/_Stalker/LobbyScreens/combat_mi8_assault.png",
+            "/Textures/_Stalker/LobbyScreens/combat_spetsnaz_gorka.png",
             "/Textures/_Stalker/LobbyScreens/combat_recon_brdm.png",
         };
 

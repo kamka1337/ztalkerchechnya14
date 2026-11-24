@@ -29,6 +29,8 @@ entities:
     - type: Map
       mapPaused: True
     - type: GridTree
+    - type: BecomesStation
+      id: Stalker
     - type: Broadphase
     - type: OccluderTree
     - type: MapGrid

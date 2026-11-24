@@ -24,14 +24,30 @@ public sealed class SpawnPointSystem : EntitySystem
             return;
 
         // TODO: Cache all this if it ends up important.
-        var points = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
+        var points = EntityQueryEnumerator<SpawnPointComponent, TransformComponent, MetaDataComponent>();
         var jobSpecificPositions = new List<EntityCoordinates>();
-        var lateJoinPositions = new List<EntityCoordinates>();
+        var factionLateJoinPositions = new List<EntityCoordinates>();
+        var factionPositions = new List<EntityCoordinates>();
+        var genericLateJoinPositions = new List<EntityCoordinates>();
         var possiblePositions = new List<EntityCoordinates>();
 
-        while (points.MoveNext(out var uid, out var spawnPoint, out var xform))
+        var jobId = args.Job?.Id ?? string.Empty;
+        var isRfJob = jobId.StartsWith("ChechnyaRF", StringComparison.OrdinalIgnoreCase);
+        var isCriJob = jobId.StartsWith("ChechnyaCRI", StringComparison.OrdinalIgnoreCase);
+
+        while (points.MoveNext(out var uid, out var spawnPoint, out var xform, out var meta))
         {
-            if (args.Station != null && _stationSystem.GetOwningStation(uid, xform) != args.Station)
+            if (args.Station != null && _stationSystem.GetOwningStation(uid, xform) is { } owning && owning != args.Station)
+                continue;
+
+            var protoId = meta.EntityPrototype?.ID ?? string.Empty;
+            var isRfSpawner = protoId.Contains("ChechnyaRF", StringComparison.OrdinalIgnoreCase);
+            var isCriSpawner = protoId.Contains("ChechnyaCRI", StringComparison.OrdinalIgnoreCase);
+
+            // Strict faction separation: RF roles only on RF spawners, CRI roles only on CRI spawners
+            if (isRfJob && isCriSpawner)
+                continue;
+            if (isCriJob && isRfSpawner)
                 continue;
 
             if (args.Job != null && spawnPoint.Job == args.Job)
@@ -39,9 +55,19 @@ public sealed class SpawnPointSystem : EntitySystem
                 jobSpecificPositions.Add(xform.Coordinates);
             }
 
-            if (_gameTicker.RunLevel == GameRunLevel.InRound && spawnPoint.SpawnType == SpawnPointType.LateJoin)
+            if (spawnPoint.SpawnType == SpawnPointType.LateJoin)
             {
-                lateJoinPositions.Add(xform.Coordinates);
+                if (isRfJob && isRfSpawner)
+                    factionLateJoinPositions.Add(xform.Coordinates);
+                else if (isCriJob && isCriSpawner)
+                    factionLateJoinPositions.Add(xform.Coordinates);
+                else if (!isRfJob && !isCriJob)
+                    genericLateJoinPositions.Add(xform.Coordinates);
+            }
+
+            if ((isRfJob && isRfSpawner) || (isCriJob && isCriSpawner))
+            {
+                factionPositions.Add(xform.Coordinates);
             }
 
             if (_gameTicker.RunLevel != GameRunLevel.InRound &&
@@ -52,23 +78,72 @@ public sealed class SpawnPointSystem : EntitySystem
             }
         }
 
-        // Job-specific spawners (e.g. CRI vs RF bases) always take absolute priority
-        if (jobSpecificPositions.Count > 0)
+        if (isRfJob || isCriJob)
         {
-            possiblePositions = jobSpecificPositions;
+            if (_gameTicker.RunLevel == GameRunLevel.InRound)
+            {
+                // On latejoin, spawn on the faction's latejoin spawners or job-specific spawner
+                if (factionLateJoinPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(factionLateJoinPositions);
+                }
+
+                if (jobSpecificPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(jobSpecificPositions);
+                }
+
+                if (possiblePositions.Count == 0 && factionPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(factionPositions);
+                }
+            }
+            else
+            {
+                // Round start
+                if (jobSpecificPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(jobSpecificPositions);
+                }
+                else if (factionLateJoinPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(factionLateJoinPositions);
+                }
+                else if (factionPositions.Count > 0)
+                {
+                    possiblePositions.AddRange(factionPositions);
+                }
+            }
         }
-        else if (_gameTicker.RunLevel == GameRunLevel.InRound && lateJoinPositions.Count > 0)
+        else
         {
-            possiblePositions = lateJoinPositions;
+            // Job-specific spawners always take absolute priority
+            if (jobSpecificPositions.Count > 0)
+            {
+                possiblePositions = jobSpecificPositions;
+            }
+            else if (_gameTicker.RunLevel == GameRunLevel.InRound && genericLateJoinPositions.Count > 0)
+            {
+                possiblePositions = genericLateJoinPositions;
+            }
         }
 
         if (possiblePositions.Count == 0)
         {
             // Fallback 1: check if there are any spawn points on the station
-            var stationPoints = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
-            while (stationPoints.MoveNext(out var uid, out _, out var xform))
+            var stationPoints = EntityQueryEnumerator<SpawnPointComponent, TransformComponent, MetaDataComponent>();
+            while (stationPoints.MoveNext(out var uid, out _, out var xform, out var meta))
             {
-                if (args.Station != null && _stationSystem.GetOwningStation(uid, xform) != args.Station)
+                if (args.Station != null && _stationSystem.GetOwningStation(uid, xform) is { } owning && owning != args.Station)
+                    continue;
+
+                var protoId = meta.EntityPrototype?.ID ?? string.Empty;
+                var isRfSpawner = protoId.Contains("ChechnyaRF", StringComparison.OrdinalIgnoreCase);
+                var isCriSpawner = protoId.Contains("ChechnyaCRI", StringComparison.OrdinalIgnoreCase);
+
+                if (isRfJob && isCriSpawner)
+                    continue;
+                if (isCriJob && isRfSpawner)
                     continue;
 
                 possiblePositions.Add(xform.Coordinates);
@@ -78,12 +153,26 @@ public sealed class SpawnPointSystem : EntitySystem
         if (possiblePositions.Count == 0)
         {
             // Fallback 2: pick random spawner as a backup
-            var points2 = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
+            var points2 = EntityQueryEnumerator<SpawnPointComponent, TransformComponent, MetaDataComponent>();
 
-            if (points2.MoveNext(out _, out var xform))
+            while (points2.MoveNext(out _, out _, out var xform, out var meta))
+            {
+                var protoId = meta.EntityPrototype?.ID ?? string.Empty;
+                var isRfSpawner = protoId.Contains("ChechnyaRF", StringComparison.OrdinalIgnoreCase);
+                var isCriSpawner = protoId.Contains("ChechnyaCRI", StringComparison.OrdinalIgnoreCase);
+
+                if (isRfJob && isCriSpawner)
+                    continue;
+                if (isCriJob && isRfSpawner)
+                    continue;
+
+                possiblePositions.Add(xform.Coordinates);
+                break;
+            }
+
+            if (possiblePositions.Count > 0)
             {
                 Log.Warning($"Unable to pick a valid spawn point on station, picking random spawner as a backup.\nRunLevel: {_gameTicker.RunLevel} Station: {ToPrettyString(args.Station)} Job: {args.Job}");
-                possiblePositions.Add(xform.Coordinates);
             }
             else
             {

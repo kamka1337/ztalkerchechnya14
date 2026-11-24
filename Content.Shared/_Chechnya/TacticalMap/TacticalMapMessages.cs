@@ -24,7 +24,7 @@ public struct TacticalPointData
 
 public sealed class RequestTacticalMapDataMessage : NetMessage
 {
-    public override MsgGroups MsgGroup => MsgGroups.Core;
+    public override MsgGroups MsgGroup => MsgGroups.Command;
 
     public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
     {
@@ -37,7 +37,7 @@ public sealed class RequestTacticalMapDataMessage : NetMessage
 
 public sealed class TacticalMapDataMessage : NetMessage
 {
-    public override MsgGroups MsgGroup => MsgGroups.Core;
+    public override MsgGroups MsgGroup => MsgGroups.Command;
 
     public Vector2 PlayerPosition;
     public byte PlayerTeam;

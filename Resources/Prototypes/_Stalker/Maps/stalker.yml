@@ -1,7 +1,7 @@
 - type: gameMap
   id: STWorld
   mapName: 'StalkerMap'
-  mapPath: "/Maps/ChechV6.yml"
+  mapPath: "/Maps/_Chechnya/ChechWinterV1.yml"
   minPlayers: 0
   stations:
     Stalker:

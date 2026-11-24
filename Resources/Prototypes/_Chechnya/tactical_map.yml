@@ -1,0 +1,13 @@
+- type: entity
+  parent: BaseAction
+  id: ActionOpenTacticalMap
+  name: action-tactical-map-name
+  description: action-tactical-map-desc
+  components:
+  - type: Action
+    icon: _Stalker/Interface/VerbIcons/openmap.png
+    priority: 50
+    checkCanInteract: false
+    clientExclusive: true
+  - type: InstantAction
+    event: !type:OpenTacticalMapActionEvent

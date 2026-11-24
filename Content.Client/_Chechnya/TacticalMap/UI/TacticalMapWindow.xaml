@@ -1,0 +1,36 @@
+<DefaultWindow xmlns="https://spacestation14.io"
+               xmlns:ui="clr-namespace:Content.Client._Chechnya.TacticalMap.UI"
+               Title="{Loc 'tactical-map-window-title'}"
+               MinSize="950 720"
+               SetSize="950 720">
+    <BoxContainer Orientation="Vertical" Margin="4">
+        <!-- Top Controls & Status Bar -->
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="0 0 0 6">
+            <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalAlignment="Center">
+                <Label Name="PointStatusLabel" Text="Точки: A [-] | B [-] | C [-]" Margin="4 0 12 0" />
+            </BoxContainer>
+            <BoxContainer Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Name="ZoomInButton" Text="+" MinWidth="32" Margin="0 0 4 0" />
+                <Button Name="ZoomOutButton" Text="-" MinWidth="32" Margin="0 0 4 0" />
+                <Button Name="CenterButton" Text="Центрировать (Вы)" MinWidth="140" />
+            </BoxContainer>
+        </BoxContainer>
+
+        <!-- Map Viewport -->
+        <PanelContainer VerticalExpand="True" HorizontalExpand="True">
+            <ui:TacticalMapControl Name="MapControl" VerticalExpand="True" HorizontalExpand="True" />
+        </PanelContainer>
+
+        <!-- Bottom Legend Bar -->
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" Margin="0 6 0 2">
+            <Label Text="● Вы (желтый)   ● Союзники (синий/зеленый)   Базы: РФ / ЧРИ   Точки: [A] [B] [C]"
+                   FontColorOverride="#A0A0A0"
+                   HorizontalExpand="True"
+                   VerticalAlignment="Center" />
+            <Label Name="TeammateCountLabel"
+                   Text="Живых союзников: 0"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center" />
+        </BoxContainer>
+    </BoxContainer>
+</DefaultWindow>

@@ -43,8 +43,8 @@ public sealed partial class MainMenuControl : Control
 
         LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.Wide);
 
-        if (IoCManager.TryResolve<IRobustRandom>(out var random) &&
-            resCache.TryGetResource<TextureResource>(random.Pick(ChechnyaBackgrounds), out var bgTexture))
+        var random = IoCManager.Resolve<IRobustRandom>();
+        if (resCache.TryGetResource<TextureResource>(random.Pick(ChechnyaBackgrounds), out var bgTexture))
         {
             MainMenuBackground.Texture = bgTexture;
         }

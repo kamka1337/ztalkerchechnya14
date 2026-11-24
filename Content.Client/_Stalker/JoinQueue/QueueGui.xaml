@@ -3,7 +3,7 @@
          xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls">
     <!-- Queue Background -->
     <TextureRect VerticalExpand="True" HorizontalExpand="True"
-                 TexturePath="/Textures/_Stalker/Logo/zagruzzka.png"
+                 TexturePath="/Textures/_Stalker/LobbyScreens/combat_recon_brdm.png"
                  Stretch="KeepAspectCovered" />
     <Control HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0 180 0 0">
         <PanelContainer StyleClasses="AngleRect" />

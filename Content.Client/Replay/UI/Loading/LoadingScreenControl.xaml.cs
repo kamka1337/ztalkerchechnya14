@@ -5,6 +5,8 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.IoC;
+using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
 namespace Content.Client.Replay.UI.Loading;
@@ -12,6 +14,16 @@ namespace Content.Client.Replay.UI.Loading;
 [GenerateTypedNameReferences]
 public sealed partial class LoadingScreenControl : Control
 {
+    private static readonly string[] ChechnyaBackgrounds = new[]
+    {
+        "/Textures/_Stalker/LobbyScreens/combat_tanks.png",
+        "/Textures/_Stalker/LobbyScreens/combat_squad_rpg.png",
+        "/Textures/_Stalker/LobbyScreens/combat_artillery.png",
+        "/Textures/_Stalker/LobbyScreens/combat_grozny_palace.png",
+        "/Textures/_Stalker/LobbyScreens/combat_mi8_assault.png",
+        "/Textures/_Stalker/LobbyScreens/combat_recon_brdm.png",
+    };
+
     public static SpriteSpecifier Sprite = new SpriteSpecifier.Rsi(new ("/Textures/Mobs/Silicon/Bots/mommi.rsi"), "wiggle");
 
     public LoadingScreenControl(IResourceCache resCache)
@@ -19,6 +31,13 @@ public sealed partial class LoadingScreenControl : Control
         RobustXamlLoader.Load(this);
 
         LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.Wide);
+
+        if (IoCManager.TryResolve<IRobustRandom>(out var random) &&
+            resCache.TryGetResource<TextureResource>(random.Pick(ChechnyaBackgrounds), out var bgTexture))
+        {
+            LoadingBackground.Texture = bgTexture;
+        }
+
         Header.FontOverride = resCache.GetFont("/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf", 24);
         Subtext.FontOverride = resCache.GetFont("/Fonts/NotoSansDisplay/NotoSansDisplay-Bold.ttf", 12);
 

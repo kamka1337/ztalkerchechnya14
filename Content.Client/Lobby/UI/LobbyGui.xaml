@@ -12,7 +12,7 @@
 
     <!-- Background -->
     <TextureRect Access="Public" VerticalExpand="True" HorizontalExpand="True" Name="Background"
-                 TexturePath="/Textures/_Stalker/Logo/zagruzzka.png"
+                 TexturePath="/Textures/_Stalker/LobbyScreens/combat_tanks.png"
                  Stretch="KeepAspectCovered" />
 
     <!-- Main Container -->

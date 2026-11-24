@@ -1,8 +1,8 @@
 <Control xmlns="https://spacestation14.io"
          xmlns:clog="clr-namespace:Content.Client.Changelog">
     <!-- Background -->
-    <TextureRect VerticalExpand="True" HorizontalExpand="True"
-                 TexturePath="/Textures/_Stalker/Logo/zagruzzka.png"
+    <TextureRect Name="MainMenuBackground" VerticalExpand="True" HorizontalExpand="True"
+                 TexturePath="/Textures/_Stalker/LobbyScreens/combat_tanks.png"
                  Stretch="KeepAspectCovered" />
 
     <!-- Main menu container positioned below the CHECHNYA 14 background logo -->

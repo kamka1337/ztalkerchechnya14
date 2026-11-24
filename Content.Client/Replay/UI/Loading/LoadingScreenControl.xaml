@@ -1,7 +1,7 @@
 <Control xmlns="https://spacestation14.io">
     <!-- Replay Loading Background -->
-    <TextureRect VerticalExpand="True" HorizontalExpand="True"
-                 TexturePath="/Textures/_Stalker/Logo/zagruzzka.png"
+    <TextureRect Name="LoadingBackground" VerticalExpand="True" HorizontalExpand="True"
+                 TexturePath="/Textures/_Stalker/LobbyScreens/combat_artillery.png"
                  Stretch="KeepAspectCovered" />
     <PanelContainer Name="Background"
                     HorizontalAlignment="Center"

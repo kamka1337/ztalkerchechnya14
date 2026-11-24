@@ -341,7 +341,7 @@ namespace Content.Client.Lobby
             }
             else
             {
-                Lobby!.Background.Texture = _resourceCache.GetResource<TextureResource>("/Textures/_Stalker/Logo/zagruzzka.png");
+                Lobby!.Background.Texture = _resourceCache.GetResource<TextureResource>("/Textures/_Stalker/LobbyScreens/combat_tanks.png");
 
                 Lobby!.LobbyBackground.SetMarkup(Loc.GetString("lobby-state-background-no-background-text"));
             }

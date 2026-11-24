@@ -11,7 +11,6 @@ using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
-using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -19,7 +18,6 @@ namespace Content.Server._Chechnya.TacticalMap;
 
 public sealed class TacticalMapServerSystem : EntitySystem
 {
-    [Dependency] private readonly INetManager _netManager = default!;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly TransformSystem _transform = default!;
     [Dependency] private readonly SharedActionsSystem _actions = default!;
@@ -34,10 +32,9 @@ public sealed class TacticalMapServerSystem : EntitySystem
     {
         base.Initialize();
 
-        _netManager.RegisterNetMessage<RequestTacticalMapDataMessage>(OnRequestMapData);
-        _netManager.RegisterNetMessage<TacticalMapDataMessage>();
-
+        SubscribeNetworkEvent<RequestTacticalMapDataEvent>(OnRequestMapData);
         SubscribeLocalEvent<HumanoidAppearanceComponent, PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<OpenTacticalMapActionEvent>(OnOpenTacticalMapAction);
     }
 
     private void OnPlayerAttached(EntityUid uid, HumanoidAppearanceComponent component, PlayerAttachedEvent args)
@@ -54,19 +51,36 @@ public sealed class TacticalMapServerSystem : EntitySystem
         _actions.AddAction(uid, ActionOpenTacticalMap);
     }
 
-    private void OnRequestMapData(RequestTacticalMapDataMessage message)
+    private void OnOpenTacticalMapAction(OpenTacticalMapActionEvent args)
     {
-        var channel = message.MsgChannel;
-        if (!_playerManager.TryGetSessionByChannel(channel, out var session) || session.AttachedEntity is not { } playerUid)
+        if (args.Handled)
             return;
 
-        if (!Exists(playerUid))
+        args.Handled = true;
+
+        if (!_playerManager.TryGetSessionByEntity(args.Performer, out var session))
             return;
 
+        var data = BuildMapData(args.Performer);
+        RaiseNetworkEvent(new ToggleTacticalMapEvent { Data = data }, session.Channel);
+    }
+
+    private void OnRequestMapData(RequestTacticalMapDataEvent ev, EntitySessionEventArgs args)
+    {
+        var session = args.SenderSession;
+        if (session.AttachedEntity is not { } playerUid || !Exists(playerUid))
+            return;
+
+        var response = BuildMapData(playerUid);
+        RaiseNetworkEvent(response, session.Channel);
+    }
+
+    private TacticalMapDataEvent BuildMapData(EntityUid playerUid)
+    {
         var playerTeam = GetPlayerTeam(playerUid);
         var playerPos = _transform.GetWorldPosition(playerUid);
 
-        var response = new TacticalMapDataMessage
+        var response = new TacticalMapDataEvent
         {
             PlayerPosition = playerPos,
             PlayerTeam = playerTeam
@@ -181,7 +195,7 @@ public sealed class TacticalMapServerSystem : EntitySystem
         if (!foundB) response.Points.Add(new TacticalPointData { Id = "PointB", Name = "Точка B", Position = new Vector2(59.5f, 22.5f), Owner = 0 });
         if (!foundC) response.Points.Add(new TacticalPointData { Id = "PointC", Name = "Точка C", Position = new Vector2(27.5f, -24.5f), Owner = 0 });
 
-        _netManager.ServerSendMessage(response, channel);
+        return response;
     }
 
     private byte GetPlayerTeam(EntityUid uid)

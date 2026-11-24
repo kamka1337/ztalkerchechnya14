@@ -34,6 +34,7 @@ public sealed class TacticalMapIntegrationTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(RTCVars.FailureLogLevel, LogLevel.Error);
+            server.CfgMan.SetCVar(CCVars.GameLobbyDefaultPreset, "STGamePreset");
             server.CfgMan.SetCVar(CCVars.GameMap, "STWorld");
         });
         await client.WaitPost(() =>
@@ -73,13 +74,14 @@ public sealed class TacticalMapIntegrationTest
                 .ToList();
 
             Assert.That(mapActions.Count, Is.EqualTo(1), "Player should have exactly 1 ActionOpenTacticalMap button.");
+            TestContext.Out.WriteLine($"CLIENT MOB NETENTITY: {client.EntMan.GetNetEntity(clientMob)}, ACTION NETENTITY: {client.EntMan.GetNetEntity(mapActions[0].Owner)}");
 
             // Trigger the tactical map action just like clicking the hotbar button
             var clientActionsSys = client.System<ActionsSystem>();
             clientActionsSys.TriggerAction(mapActions[0]);
         });
 
-        await pair.RunTicksSync(20);
+        await pair.RunTicksSync(15);
 
         await client.WaitAssertion(() =>
         {

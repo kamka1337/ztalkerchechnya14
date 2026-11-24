@@ -19,7 +19,7 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         CenterButton.OnPressed += _ => MapControl.CenterOnPlayer();
     }
 
-    public void UpdateData(TacticalMapDataMessage msg)
+    public void UpdateData(TacticalMapDataEvent msg)
     {
         MapControl.PlayerPos = msg.PlayerPosition;
         MapControl.PlayerTeam = msg.PlayerTeam;

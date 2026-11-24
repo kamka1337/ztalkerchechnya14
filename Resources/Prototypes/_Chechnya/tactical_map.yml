@@ -8,6 +8,5 @@
     icon: _Stalker/Interface/VerbIcons/openmap.png
     priority: 50
     checkCanInteract: false
-    clientExclusive: true
   - type: InstantAction
     event: !type:OpenTacticalMapActionEvent

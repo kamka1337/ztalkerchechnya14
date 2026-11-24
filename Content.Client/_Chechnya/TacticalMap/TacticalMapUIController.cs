@@ -9,12 +9,13 @@ namespace Content.Client._Chechnya.TacticalMap;
 public sealed class TacticalMapUIController : UIController
 {
     [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private readonly IEntitySystemManager _entitySystems = default!;
 
     private TacticalMapWindow? _window;
     private float _updateTimer;
     private const float UpdateInterval = 0.5f;
 
-    public void ToggleWindow()
+    public void ToggleWindow(TacticalMapDataEvent? initialData = null)
     {
         if (_window == null)
         {
@@ -29,11 +30,14 @@ public sealed class TacticalMapUIController : UIController
         else
         {
             _window.OpenCentered();
-            RequestUpdate();
+            if (initialData != null)
+                _window.UpdateData(initialData);
+            else
+                RequestUpdate();
         }
     }
 
-    public void UpdateData(TacticalMapDataMessage msg)
+    public void UpdateData(TacticalMapDataEvent msg)
     {
         if (_window != null && _window.IsOpen)
         {
@@ -58,7 +62,7 @@ public sealed class TacticalMapUIController : UIController
     {
         if (_net.IsConnected)
         {
-            _net.ClientSendMessage(new RequestTacticalMapDataMessage());
+            _entitySystems.GetEntitySystem<TacticalMapClientSystem>().RequestMapData();
         }
     }
 

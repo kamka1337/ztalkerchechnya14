@@ -15,8 +15,8 @@ role_whitelist = true
 maxcharacterslots = 1
 
 [server]
-default_guide = "STNewPlayer"
-rules_file = "STRuleset"
+default_guide = ""
+rules_file = ""
 
 [rules]
 time = 10.0

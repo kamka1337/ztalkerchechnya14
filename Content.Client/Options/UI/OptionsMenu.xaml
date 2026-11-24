@@ -9,6 +9,5 @@
         <tabs:AudioTab Name="AudioTab" />
         <tabs:AccessibilityTab Name="AccessibilityTab" />
         <tabs:AdminOptionsTab Name="AdminOptionsTab" />
-        <tabs:StalkerEnTab Name="StalkerEnTab" />
     </TabContainer>
 </DefaultWindow>

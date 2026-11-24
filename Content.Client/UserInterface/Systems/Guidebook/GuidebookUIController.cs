@@ -22,15 +22,9 @@ namespace Content.Client.UserInterface.Systems.Guidebook;
 public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyState>, IOnStateEntered<GameplayState>, IOnStateExited<LobbyState>, IOnStateExited<GameplayState>, IOnSystemChanged<GuidebookSystem>
 {
     [UISystemDependency] private readonly GuidebookSystem _guidebookSystem = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IConfigurationManager _configuration = default!;
-    [Dependency] private readonly JobRequirementsManager _jobRequirements = default!;
-
-    private const int PlaytimeOpenGuidebook = 60;
 
     private GuidebookWindow? _guideWindow;
     private MenuButton? GuidebookButton => UIManager.GetActiveUIWidgetOrNull<MenuBar.Widgets.GameTopMenuBar>()?.GuidebookButton;
-    private ProtoId<GuideEntryPrototype>? _lastEntry;
 
     public void OnStateEntered(LobbyState state)
     {
@@ -50,14 +44,6 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
         _guideWindow = UIManager.CreateWindow<GuidebookWindow>();
         _guideWindow.OnClose += OnWindowClosed;
         _guideWindow.OnOpen += OnWindowOpen;
-
-        if (state is LobbyState &&
-            _jobRequirements.FetchOverallPlaytime() < TimeSpan.FromMinutes(PlaytimeOpenGuidebook))
-        {
-            OpenGuidebook();
-            _guideWindow.RecenterWindow(new(0.5f, 0.5f));
-            _guideWindow.SetPositionFirst();
-        }
 
         // setup keybinding
         CommandBinds.Builder
@@ -131,10 +117,6 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
             UIManager.ClickSound();
             _guideWindow.Close();
         }
-        else
-        {
-            OpenGuidebook();
-        }
     }
 
     private void OnWindowClosed()
@@ -145,7 +127,6 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
         if (_guideWindow != null)
         {
             _guideWindow.ReturnContainer.Visible = false;
-            _lastEntry = _guideWindow.LastEntry;
         }
     }
 
@@ -174,45 +155,7 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
         bool includeChildren = true,
         ProtoId<GuideEntryPrototype>? selected = null)
     {
-        if (_guideWindow == null)
-            return;
-
-        if (GuidebookButton != null)
-            GuidebookButton.SetClickPressed(!_guideWindow.IsOpen);
-
-        if (guides == null)
-        {
-            guides = _prototypeManager.EnumeratePrototypes<GuideEntryPrototype>()
-                .ToDictionary(x => new ProtoId<GuideEntryPrototype>(x.ID), x => (GuideEntry) x);
-        }
-        else if (includeChildren)
-        {
-            var oldGuides = guides;
-            guides = new(oldGuides);
-            foreach (var guide in oldGuides.Values)
-            {
-                RecursivelyAddChildren(guide, guides);
-            }
-        }
-
-        if (selected == null)
-        {
-            if (_lastEntry is { } lastEntry && guides.ContainsKey(lastEntry))
-            {
-                selected = _lastEntry;
-            }
-            else
-            {
-                selected = _configuration.GetCVar(CCVars.DefaultGuide);
-            }
-        }
-        _guideWindow.UpdateGuides(guides, rootEntries, forceRoot, selected);
-
-        // Expand up to depth-2.
-        _guideWindow.Tree.SetAllExpanded(false);
-        _guideWindow.Tree.SetAllExpanded(true, 1);
-
-        _guideWindow.OpenCenteredRight();
+        return;
     }
 
     public void OpenGuidebook(
@@ -222,18 +165,7 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
         bool includeChildren = true,
         ProtoId<GuideEntryPrototype>? selected = null)
     {
-        Dictionary<ProtoId<GuideEntryPrototype>, GuideEntry> guides = new();
-        foreach (var guideId in guideList)
-        {
-            if (!_prototypeManager.TryIndex(guideId, out var guide))
-            {
-                Log.Error($"Encountered unknown guide prototype: {guideId}");
-                continue;
-            }
-            guides.Add(guideId, guide);
-        }
-
-        OpenGuidebook(guides, rootEntries, forceRoot, includeChildren, selected);
+        return;
     }
 
     public void CloseGuidebook()
@@ -245,24 +177,6 @@ public sealed class GuidebookUIController : UIController, IOnStateEntered<LobbyS
         {
             UIManager.ClickSound();
             _guideWindow.Close();
-        }
-    }
-
-    private void RecursivelyAddChildren(GuideEntry guide, Dictionary<ProtoId<GuideEntryPrototype>, GuideEntry> guides)
-    {
-        foreach (var childId in guide.Children)
-        {
-            if (guides.ContainsKey(childId))
-                continue;
-
-            if (!_prototypeManager.TryIndex(childId, out var child))
-            {
-                Log.Error($"Encountered unknown guide prototype: {childId} as a child of {guide.Id}. If the child is not a prototype, it must be directly provided.");
-                continue;
-            }
-
-            guides.Add(childId, child);
-            RecursivelyAddChildren(child, guides);
         }
     }
 }

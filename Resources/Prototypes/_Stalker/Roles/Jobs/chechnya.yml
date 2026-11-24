@@ -322,6 +322,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -374,6 +376,8 @@
     suitstorage: STWeaponRifleAKS74U
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -398,6 +402,8 @@
     suitstorage: STWeaponRifleRPK74
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -417,6 +423,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -481,6 +489,8 @@
     suitstorage: STWeaponRifleAKS74
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -509,6 +519,8 @@
     suitstorage: STWeaponMachineGunPKM
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -528,6 +540,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -937,6 +951,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1013,6 +1029,8 @@
     suitstorage: STWeaponRifleAKS74U
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1037,6 +1055,8 @@
     suitstorage: STWeaponRifleRPK74
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1056,6 +1076,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1105,6 +1127,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1175,6 +1199,8 @@
     suitstorage: STWeaponMachineGunPKM
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK
@@ -1194,6 +1220,8 @@
     outerClothing: ClothingOuterArmor6B2
     belt: ClothingBeltGreenWebbingStalker
     back: ClothingBackpackDuffelGreenStalker
+    pocket1: RGD5Grenade
+    pocket2: RGD5Grenade
   storage:
     back:
     - SessionMedkitAFAK

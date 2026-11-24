@@ -3,6 +3,7 @@ using Content.Server._Stalker.WarZone;
 using Content.Shared._Chechnya.TacticalMap;
 using Content.Shared._Stalker.Bands;
 using Content.Shared.Actions;
+using Content.Shared.Actions.Components;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -41,6 +42,15 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
     private void OnPlayerAttached(EntityUid uid, HumanoidAppearanceComponent component, PlayerAttachedEvent args)
     {
+        if (TryComp<ActionsContainerComponent>(uid, out var actionContainer))
+        {
+            foreach (var act in actionContainer.Container.ContainedEntities)
+            {
+                if (MetaData(act).EntityPrototype?.ID == ActionOpenTacticalMap.Id)
+                    return;
+            }
+        }
+
         _actions.AddAction(uid, ActionOpenTacticalMap);
     }
 

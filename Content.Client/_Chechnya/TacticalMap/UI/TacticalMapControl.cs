@@ -42,8 +42,8 @@ public sealed class TacticalMapControl : Control
 
         var cache = IoCManager.Resolve<IResourceCache>();
         _mapTexture = cache.GetResource<TextureResource>("/Textures/_Chechnya/chechwinter_tactical_map.png").Texture;
-        _font = new VectorFont(cache.GetResource<FontResource>("/EngineFonts/NotoSans/NotoSans-Regular.ttf"), 11);
-        _boldFont = new VectorFont(cache.GetResource<FontResource>("/EngineFonts/NotoSans/NotoSans-Bold.ttf"), 12);
+        _font = new VectorFont(cache.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf"), 11);
+        _boldFont = new VectorFont(cache.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Bold.ttf"), 12);
     }
 
     public void CenterOnPlayer()

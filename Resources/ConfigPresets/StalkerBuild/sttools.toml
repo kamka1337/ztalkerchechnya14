@@ -2,8 +2,9 @@
 hostname = "☢️ S.T.A.L.K.E.R. Tools."
 lobbyenabled = false
 desc = "Server at S.T.A.L.K.E.R. setting.\nIn devlopment."
-map = "STDev" # st-changes-dev-map
+map = "STWorld" # st-changes-dev-map
 map_pool = "STDefaultMapPool"  # st-changes-map-pool
+defaultpreset = "STGamePreset"
 map_rotation = false
 
 maxplayers = 80

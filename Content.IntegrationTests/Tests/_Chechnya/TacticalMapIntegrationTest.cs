@@ -95,6 +95,50 @@ public sealed class TacticalMapIntegrationTest
             Assert.That(mapControl.PlayerTeam, Is.EqualTo(1), "RF shooter should be on team 1.");
         });
 
+        // Respawn (simulates dying and returning to lobby) while map window was open, then join as CRI
+        await server.WaitPost(() =>
+        {
+            var session = server.PlayerMan.Sessions.First();
+            ticker.Respawn(session);
+        });
+        await pair.RunTicksSync(20);
+
+        await server.WaitPost(() =>
+        {
+            var session = server.PlayerMan.Sessions.First();
+            ticker.MakeJoinGame(session, station, "ChechnyaCRIShooter");
+        });
+        await pair.RunTicksSync(20);
+
+        await client.WaitAssertion(() =>
+        {
+            var secondMob = client.AttachedEntity ?? default;
+            Assert.That(client.EntMan.EntityExists(secondMob), Is.True, "Client should be attached to second spawned mob.");
+
+            var cActions = client.System<SharedActionsSystem>();
+            var mapActions = cActions.GetActions(secondMob)
+                .Where(a => client.MetaData(a.Owner).EntityPrototype?.ID == "ActionOpenTacticalMap")
+                .ToList();
+
+            Assert.That(mapActions.Count, Is.EqualTo(1), "Second character should have ActionOpenTacticalMap button.");
+
+            var clientActionsSys = client.System<ActionsSystem>();
+            clientActionsSys.TriggerAction(mapActions[0]);
+        });
+
+        await pair.RunTicksSync(15);
+
+        await client.WaitAssertion(() =>
+        {
+            var ui = client.ResolveDependency<IUserInterfaceManager>();
+            var win = ui.WindowRoot.Children.OfType<TacticalMapWindow>().FirstOrDefault(w => w.IsOpen);
+            Assert.That(win, Is.Not.Null, "TacticalMapWindow should open for second character after respawn.");
+
+            var mapControl = FindChild<TacticalMapControl>(win!);
+            Assert.That(mapControl, Is.Not.Null);
+            Assert.That(mapControl!.PlayerTeam, Is.EqualTo(2), "CRI shooter should be on team 2.");
+        });
+
         await server.WaitPost(() => ticker.RestartRound());
         await pair.CleanReturnAsync();
     }

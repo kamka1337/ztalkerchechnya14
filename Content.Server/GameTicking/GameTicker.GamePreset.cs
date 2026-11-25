@@ -102,7 +102,10 @@ public sealed partial class GameTicker
 
     private void InitializeGamePreset()
     {
-        SetGamePreset(LobbyEnabled ? _cfg.GetCVar(CCVars.GameLobbyDefaultPreset) : "sandbox");
+        var defaultPreset = _cfg.GetCVar(CCVars.GameLobbyDefaultPreset);
+        SetGamePreset(LobbyEnabled || !string.Equals(defaultPreset, "secret", StringComparison.OrdinalIgnoreCase)
+            ? defaultPreset
+            : "sandbox");
     }
 
     public void SetGamePreset(GamePresetPrototype? preset, bool force = false, GamePresetPrototype? decoy = null, int? resetDelay = null)

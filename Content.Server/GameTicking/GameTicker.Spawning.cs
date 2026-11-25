@@ -240,12 +240,12 @@ namespace Content.Server.GameTicking
                 character.JobPriorities,
                 true,
                 restrictedRoles);
-            // If no job available, stay in lobby, or if no lobby spawn as observer
+            // If no job available, stay in lobby
             if (jobId is null)
             {
                 if (!LobbyEnabled)
                 {
-                    JoinAsObserver(player);
+                    PlayerJoinLobby(player);
                 }
 
                 var evNoJobs = new NoJobsAvailableSpawningEvent(player); // Used by gamerules to wipe their antag slot, if they got one
@@ -378,10 +378,7 @@ namespace Content.Server.GameTicking
             _mind.WipeMind(player);
             _adminLogger.Add(LogType.Respawn, LogImpact.Medium, $"Player {player} was respawned.");
 
-            if (LobbyEnabled)
-                PlayerJoinLobby(player);
-            else
-                SpawnPlayer(player, EntityUid.Invalid);
+            PlayerJoinLobby(player);
         }
 
         /// <summary>

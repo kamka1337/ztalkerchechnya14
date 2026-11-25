@@ -87,10 +87,7 @@ namespace Content.Server.GameTicking
 
                     if (mind == null)
                     {
-                        if (LobbyEnabled)
-                            PlayerJoinLobby(session);
-                        else
-                            SpawnWaitDb();
+                        PlayerJoinLobby(session);
 
                         break;
                     }

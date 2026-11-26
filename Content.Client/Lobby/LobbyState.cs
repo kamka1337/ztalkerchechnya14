@@ -80,6 +80,8 @@ namespace Content.Client.Lobby
             Lobby.TeamCRIButton.OnPressed += OnSelectCRI;
 
             _teamSystem.TeamChanged += UpdateTeamUi;
+            _teamSystem.CountsChanged += UpdateTeamCountsUi;
+            UpdateTeamCountsUi(_teamSystem.RfCount, _teamSystem.CriCount);
             UpdateTeamUi(_teamSystem.CurrentTeam);
 
             _gameTicker.InfoBlobUpdated += UpdateLobbyUi;
@@ -108,6 +110,7 @@ namespace Content.Client.Lobby
             }
 
             _teamSystem.TeamChanged -= UpdateTeamUi;
+            _teamSystem.CountsChanged -= UpdateTeamCountsUi;
 
             Lobby = null;
         }
@@ -120,6 +123,16 @@ namespace Content.Client.Lobby
         private void OnSelectCRI(BaseButton.ButtonEventArgs args)
         {
             _teamSystem.SelectTeam(ChechnyaTeam.CRI);
+        }
+
+        private void UpdateTeamCountsUi(int rfCount, int criCount)
+        {
+            if (Lobby == null)
+                return;
+
+            Lobby.TeamRFCountLabel.Text = $"Игроков: {rfCount}";
+            Lobby.TeamCRICountLabel.Text = $"Игроков: {criCount}";
+            UpdateTeamUi(_teamSystem.CurrentTeam);
         }
 
         private void UpdateTeamUi(ChechnyaTeam team)
@@ -143,10 +156,26 @@ namespace Content.Client.Lobby
                     break;
                 case ChechnyaTeam.None:
                 default:
-                    Lobby.TeamRFButton.Disabled = false;
-                    Lobby.TeamCRIButton.Disabled = false;
-                    Lobby.TeamStatusLabel.Text = "Выберите сторону для участия в раунде";
-                    Lobby.TeamStatusLabel.FontColorOverride = Color.FromHex("#8A92A0");
+                    var rfBlocked = _teamSystem.IsTeamBlocked(ChechnyaTeam.RF);
+                    var criBlocked = _teamSystem.IsTeamBlocked(ChechnyaTeam.CRI);
+                    Lobby.TeamRFButton.Disabled = rfBlocked;
+                    Lobby.TeamCRIButton.Disabled = criBlocked;
+
+                    if (rfBlocked)
+                    {
+                        Lobby.TeamStatusLabel.Text = $"Автобаланс: за ВС РФ больше на {ChechnyaTeamBalance.MaxDifference}+ игроков, выберите ВС ЧРИ";
+                        Lobby.TeamStatusLabel.FontColorOverride = Color.FromHex("#E0A84B");
+                    }
+                    else if (criBlocked)
+                    {
+                        Lobby.TeamStatusLabel.Text = $"Автобаланс: за ВС ЧРИ больше на {ChechnyaTeamBalance.MaxDifference}+ игроков, выберите ВС РФ";
+                        Lobby.TeamStatusLabel.FontColorOverride = Color.FromHex("#E0A84B");
+                    }
+                    else
+                    {
+                        Lobby.TeamStatusLabel.Text = "Выберите сторону для участия в раунде";
+                        Lobby.TeamStatusLabel.FontColorOverride = Color.FromHex("#8A92A0");
+                    }
                     break;
             }
         }

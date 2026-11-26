@@ -32,8 +32,14 @@
                         <BoxContainer Name="TeamSelectContainer" Orientation="Vertical" SeparationOverride="10">
                             <Label Name="TeamSelectHeader" Text="ВЫБОР СТОРОНЫ" Align="Center" StyleClasses="LabelHeadingBigger" FontColorOverride="#E0E6EE" />
                             <BoxContainer Orientation="Horizontal" SeparationOverride="14" HorizontalAlignment="Center">
-                                <Button Name="TeamRFButton" Access="Public" Text="ВС РФ" MinWidth="180" MinHeight="50" StyleClasses="LobbyMenuButton" />
-                                <Button Name="TeamCRIButton" Access="Public" Text="ВС ЧРИ" MinWidth="180" MinHeight="50" StyleClasses="LobbyMenuButton" />
+                                <BoxContainer Orientation="Vertical" SeparationOverride="4" HorizontalAlignment="Center">
+                                    <Label Name="TeamRFCountLabel" Access="Public" Text="Игроков: 0" Align="Center" StyleClasses="LabelSecondaryColor" />
+                                    <Button Name="TeamRFButton" Access="Public" Text="ВС РФ" MinWidth="180" MinHeight="50" StyleClasses="LobbyMenuButton" />
+                                </BoxContainer>
+                                <BoxContainer Orientation="Vertical" SeparationOverride="4" HorizontalAlignment="Center">
+                                    <Label Name="TeamCRICountLabel" Access="Public" Text="Игроков: 0" Align="Center" StyleClasses="LabelSecondaryColor" />
+                                    <Button Name="TeamCRIButton" Access="Public" Text="ВС ЧРИ" MinWidth="180" MinHeight="50" StyleClasses="LobbyMenuButton" />
+                                </BoxContainer>
                             </BoxContainer>
                             <Label Name="TeamStatusLabel" Access="Public" Text="Выберите сторону для участия в раунде" Align="Center" StyleClasses="LabelSecondaryColor" />
                         </BoxContainer>

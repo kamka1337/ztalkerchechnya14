@@ -51,11 +51,21 @@ public sealed class ChechnyaTeamSystem : EntitySystem
         {
             // Already chosen a team for this round - locked!
             RaiseNetworkEvent(new ChechnyaTeamSelectedEvent(existingTeam), session.Channel);
+            SendTeamCounts(session.Channel);
+            return;
+        }
+
+        var (rfCount, criCount) = GetTeamCounts();
+        if (ChechnyaTeamBalance.IsTeamBlocked(ev.Team, rfCount, criCount))
+        {
+            RaiseNetworkEvent(new ChechnyaTeamSelectedEvent(ChechnyaTeam.None), session.Channel);
+            SendTeamCounts(session.Channel);
             return;
         }
 
         _playerTeams[session.UserId] = ev.Team;
         RaiseNetworkEvent(new ChechnyaTeamSelectedEvent(ev.Team), session.Channel);
+        BroadcastTeamCounts();
 
         var teamName = ev.Team == ChechnyaTeam.RF ? "ВС РФ" : "ВС ЧРИ";
         Logger.InfoS("chechnya.team", $"Player {session.Name} ({session.UserId}) selected team {teamName}.");
@@ -65,12 +75,41 @@ public sealed class ChechnyaTeamSystem : EntitySystem
     {
         var team = GetPlayerTeam(ev.PlayerSession.UserId);
         RaiseNetworkEvent(new ChechnyaTeamSelectedEvent(team), ev.PlayerSession.Channel);
+        SendTeamCounts(ev.PlayerSession.Channel);
     }
 
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
         _playerTeams.Clear();
         RaiseNetworkEvent(new ChechnyaTeamResetEvent());
+        BroadcastTeamCounts();
+    }
+
+    public (int RfCount, int CriCount) GetTeamCounts()
+    {
+        var rf = 0;
+        var cri = 0;
+        foreach (var team in _playerTeams.Values)
+        {
+            if (team == ChechnyaTeam.RF)
+                rf++;
+            else if (team == ChechnyaTeam.CRI)
+                cri++;
+        }
+
+        return (rf, cri);
+    }
+
+    private void SendTeamCounts(INetChannel channel)
+    {
+        var (rf, cri) = GetTeamCounts();
+        RaiseNetworkEvent(new ChechnyaTeamCountsEvent(rf, cri), channel);
+    }
+
+    private void BroadcastTeamCounts()
+    {
+        var (rf, cri) = GetTeamCounts();
+        RaiseNetworkEvent(new ChechnyaTeamCountsEvent(rf, cri));
     }
 
     public ChechnyaTeam GetPlayerTeam(NetUserId userId)
@@ -89,6 +128,7 @@ public sealed class ChechnyaTeamSystem : EntitySystem
             RaiseNetworkEvent(new ChechnyaTeamSelectedEvent(team), session.Channel);
         }
 
+        BroadcastTeamCounts();
         return true;
     }
 

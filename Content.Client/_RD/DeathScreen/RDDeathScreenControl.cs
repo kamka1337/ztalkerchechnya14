@@ -42,7 +42,7 @@ public sealed class RDDeathScreenControl : RDControl
 
         _label = new Label
         {
-            Text = "потерян в зоне",
+            Text = "ПОГИБ В БОЮ",
             FontOverride = _resourceCache.GetFont("/Fonts/_RD/KosmoletFuturism.otf", 86),
             HorizontalAlignment = HAlignment.Center,
             VerticalAlignment = VAlignment.Center,

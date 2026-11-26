@@ -77,6 +77,20 @@ namespace Content.Client.LateJoin
             };
 
             _gameTicker.LobbyJobsAvailableUpdated += JobsAvailableUpdated;
+
+            var teamSys = _entitySystem.GetEntitySystem<ChechnyaTeamClientSystem>();
+            teamSys.TeamChanged += OnTeamUpdated;
+            teamSys.CountsChanged += OnTeamCountsUpdated;
+        }
+
+        private void OnTeamUpdated(ChechnyaTeam _)
+        {
+            RebuildUI();
+        }
+
+        private void OnTeamCountsUpdated(int _, int __)
+        {
+            RebuildUI();
         }
 
         private void RebuildUI()
@@ -112,22 +126,60 @@ namespace Content.Client.LateJoin
                     SeparationOverride = 14
                 };
 
-                var rfBtn = new Button { Text = "ВС РФ", MinWidth = 130, MinHeight = 42 };
+                var rfCol = new BoxContainer
+                {
+                    Orientation = LayoutOrientation.Vertical,
+                    HorizontalAlignment = HAlignment.Center,
+                    SeparationOverride = 4
+                };
+                rfCol.AddChild(new Label
+                {
+                    Text = $"Игроков: {teamSys.RfCount}",
+                    StyleClasses = { "LabelSecondaryColor" },
+                    Align = Label.AlignMode.Center
+                });
+
+                var rfBtn = new Button
+                {
+                    Text = "ВС РФ",
+                    MinWidth = 130,
+                    MinHeight = 42,
+                    Disabled = teamSys.IsTeamBlocked(ChechnyaTeam.RF)
+                };
                 rfBtn.OnPressed += _ =>
                 {
                     teamSys.SelectTeam(ChechnyaTeam.RF);
-                    RebuildUI();
                 };
+                rfCol.AddChild(rfBtn);
 
-                var criBtn = new Button { Text = "ВС ЧРИ", MinWidth = 130, MinHeight = 42 };
+                var criCol = new BoxContainer
+                {
+                    Orientation = LayoutOrientation.Vertical,
+                    HorizontalAlignment = HAlignment.Center,
+                    SeparationOverride = 4
+                };
+                criCol.AddChild(new Label
+                {
+                    Text = $"Игроков: {teamSys.CriCount}",
+                    StyleClasses = { "LabelSecondaryColor" },
+                    Align = Label.AlignMode.Center
+                });
+
+                var criBtn = new Button
+                {
+                    Text = "ВС ЧРИ",
+                    MinWidth = 130,
+                    MinHeight = 42,
+                    Disabled = teamSys.IsTeamBlocked(ChechnyaTeam.CRI)
+                };
                 criBtn.OnPressed += _ =>
                 {
                     teamSys.SelectTeam(ChechnyaTeam.CRI);
-                    RebuildUI();
                 };
+                criCol.AddChild(criBtn);
 
-                btnRow.AddChild(rfBtn);
-                btnRow.AddChild(criBtn);
+                btnRow.AddChild(rfCol);
+                btnRow.AddChild(criCol);
                 selectContainer.AddChild(btnRow);
 
                 selectContainer.AddChild(new Label
@@ -413,6 +465,11 @@ namespace Content.Client.LateJoin
             {
                 _jobRequirements.Updated -= RebuildUI;
                 _gameTicker.LobbyJobsAvailableUpdated -= JobsAvailableUpdated;
+                if (_entitySystem.TryGetEntitySystem<ChechnyaTeamClientSystem>(out var teamSys))
+                {
+                    teamSys.TeamChanged -= OnTeamUpdated;
+                    teamSys.CountsChanged -= OnTeamCountsUpdated;
+                }
                 _jobButtons.Clear();
                 _jobCategories.Clear();
             }

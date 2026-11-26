@@ -47,7 +47,7 @@
       types:
         Piercing: 61
   - type: StaminaDamageOnCollide
-    damage: 4
+    damage: 0
 
 - type: entity
   parent: STBullet9x39

@@ -1,7 +1,7 @@
 # 1. Создание прототипа зоны
 - type: stWarZone
   id: PointA
-  captureTime: 180
+  captureTime: 90
   captureCooldownHours: 0
   requirements: []
 
@@ -36,7 +36,7 @@
 
 - type: stWarZone
   id: PointB
-  captureTime: 180
+  captureTime: 90
   captureCooldownHours: 0
   requirements: []
 
@@ -71,7 +71,7 @@
 
 - type: stWarZone
   id: PointC
-  captureTime: 180
+  captureTime: 90
   captureCooldownHours: 0
   requirements: []
 
@@ -362,7 +362,7 @@
 #SESSION-STALKER START
 - type: stWarZone
   id: RFBASE
-  captureTime: 180
+  captureTime: 90
   captureCooldownHours: 0
   requirements:
   - !type:ZoneOwnershipRequirenment
@@ -371,14 +371,14 @@
 - type: stWarZone
   id: CRIBASE
   captureCooldownHours: 0
-  captureTime: 180
+  captureTime: 90
   requirements:
   - !type:ZoneOwnershipRequirenment
     requiredZones: []
 
 - type: stWarZone
   id: DutyBase
-  captureTime: 180
+  captureTime: 90
   captureCooldownHours: 0
   requirements:
   - !type:ZoneOwnershipRequirenment
@@ -419,7 +419,7 @@
 - type: stWarZone
   id: FreedomBase
   captureCooldownHours: 0
-  captureTime: 180
+  captureTime: 90
   requirements:
   - !type:ZoneOwnershipRequirenment
     requiredZones: []

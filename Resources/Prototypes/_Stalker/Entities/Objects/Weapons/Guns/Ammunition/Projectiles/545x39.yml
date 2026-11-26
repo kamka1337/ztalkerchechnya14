@@ -27,6 +27,8 @@
     damage:
       types:
         Piercing: 43
+  - type: StaminaDamageOnCollide
+    damage: 0
 
 - type: entity
   id: Bullet545HP

@@ -28,7 +28,7 @@
       types:
         Piercing: 78
   - type: StaminaDamageOnCollide
-    damage: 10
+    damage: 0
 
 - type: entity
   parent: STBaseHRBullet
@@ -42,7 +42,7 @@
       types:
         Piercing: 79
   - type: StaminaDamageOnCollide
-    damage: 10
+    damage: 0
 
 - type: entity
   parent: STBaseHRBullet

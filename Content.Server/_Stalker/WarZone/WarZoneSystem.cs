@@ -300,7 +300,8 @@ public sealed partial class WarZoneSystem : EntitySystem
 
             if (comp.CaptureProgressTime > 0f)
             {
-                comp.CaptureProgressTime = MathF.Max(0f, comp.CaptureProgressTime - effectiveFrameTime);
+                var defenderCount = Math.Max(1, comp.PresentEntities?.Count ?? 1);
+                comp.CaptureProgressTime = MathF.Max(0f, comp.CaptureProgressTime - effectiveFrameTime * defenderCount);
                 comp.CaptureProgress = Math.Clamp(comp.CaptureProgressTime / wzProto.CaptureTime, 0f, 1f);
 
                 var step = (int)Math.Ceiling(comp.CaptureProgress * 10);
@@ -327,11 +328,11 @@ public sealed partial class WarZoneSystem : EntitySystem
                     {
                         _chatManager.DispatchServerAnnouncement($"Захват точки '{comp.PortalName}' был успешно отбит защитниками!", Color.Cyan);
                     }
-                    else if (comp.ZoneProto == "DutyBase" || comp.PortalName == "RFBase" || comp.DefendingBandProtoId == "RFBand")
+                    else if (comp.ZoneProto == "DutyBase" || comp.ZoneProto == "RFBASE" || comp.PortalName == "RFBase" || comp.PortalName == "RFBASE")
                     {
                         _chatManager.DispatchServerAnnouncement("Защитники ВС РФ успешно отбили захват своей базы!", Color.Cyan);
                     }
-                    else if (comp.ZoneProto == "FreedomBase" || comp.PortalName == "CRIBase" || comp.DefendingBandProtoId == "CRIBand")
+                    else if (comp.ZoneProto == "FreedomBase" || comp.ZoneProto == "CRIBASE" || comp.PortalName == "CRIBase" || comp.PortalName == "CRIBASE")
                     {
                         _chatManager.DispatchServerAnnouncement("Защитники ВС ЧРИ успешно отбили захват своей базы!", Color.Cyan);
                     }
@@ -368,38 +369,21 @@ public sealed partial class WarZoneSystem : EntitySystem
             return;
         }
 
-        // Check if point is locked (when enemy holds all 3 points, they cannot be recaptured)
-        if (comp.IsLocked)
-        {
-            if (feedbackEntity.HasValue)
-            {
-                _popup.PopupEntity("Эта точка заблокирована, так как все три контрольные точки уже захвачены!", feedbackEntity.Value);
-            }
-            return;
-        }
-
-        // Check if this is a Base (DutyBase or FreedomBase)
-        var isRfBaseTarget = comp.ZoneProto == "DutyBase" || comp.ZoneProto == "RFBASE" || comp.PortalName == "RFBase" || comp.PortalName == "RFBASE" || comp.DefendingBandProtoId == "RFBand";
-        var isCriBaseTarget = comp.ZoneProto == "FreedomBase" || comp.ZoneProto == "CRIBASE" || comp.PortalName == "CRIBase" || comp.PortalName == "CRIBASE" || comp.DefendingBandProtoId == "CRIBand";
+        // Check if this is a Base (DutyBase or FreedomBase), never treat a control point as a base
+        var isControlPoint = IsControlPoint(comp);
+        var isRfBaseTarget = !isControlPoint && (comp.ZoneProto == "DutyBase" || comp.ZoneProto == "RFBASE" || comp.PortalName == "RFBase" || comp.PortalName == "RFBASE");
+        var isCriBaseTarget = !isControlPoint && (comp.ZoneProto == "FreedomBase" || comp.ZoneProto == "CRIBASE" || comp.PortalName == "CRIBase" || comp.PortalName == "CRIBASE");
 
         if (HasControlPointsOnMap())
         {
             if (isRfBaseTarget && !DoAllPointsBelongTo("CRIBand"))
             {
-                if (feedbackEntity.HasValue)
-                {
-                    _popup.PopupEntity("Штурм базы невозможен! Сначала ВС ЧРИ должны захватить все три точки (A, B, C)!", feedbackEntity.Value);
-                }
                 ResetCaptureProgress(comp);
                 return;
             }
 
             if (isCriBaseTarget && !DoAllPointsBelongTo("RFBand"))
             {
-                if (feedbackEntity.HasValue)
-                {
-                    _popup.PopupEntity("Штурм базы невозможен! Сначала ВС РФ должны захватить все три точки (A, B, C)!", feedbackEntity.Value);
-                }
                 ResetCaptureProgress(comp);
                 return;
             }
@@ -420,6 +404,7 @@ public sealed partial class WarZoneSystem : EntitySystem
         }
 
         // Check for New Attacker (Band or Faction)
+        var attackerCount = Math.Max(1, comp.PresentEntities?.Count ?? 1);
         bool isNewAttacker = (currentAttackerBand != comp.CurrentAttackerBandProtoId || currentAttackerFaction != comp.CurrentAttackerFactionProtoId);
         if (isNewAttacker)
         {
@@ -427,7 +412,7 @@ public sealed partial class WarZoneSystem : EntitySystem
             {
                 // Standing on the point to roll back the other faction's capture progress
                 comp.CaptureInProgress = false;
-                comp.CaptureProgressTime = MathF.Max(0f, comp.CaptureProgressTime - effectiveFrameTime);
+                comp.CaptureProgressTime = MathF.Max(0f, comp.CaptureProgressTime - effectiveFrameTime * attackerCount);
                 comp.CaptureProgress = Math.Clamp(comp.CaptureProgressTime / wzProto.CaptureTime, 0f, 1f);
 
                 var step = (int)Math.Ceiling(comp.CaptureProgress * 10);
@@ -516,8 +501,8 @@ public sealed partial class WarZoneSystem : EntitySystem
             return;
         }
 
-        // Update Capture Progress
-        comp.CaptureProgressTime += effectiveFrameTime;
+        // Update Capture Progress (scales with number of allies on the point)
+        comp.CaptureProgressTime += effectiveFrameTime * attackerCount;
         comp.CaptureProgress = Math.Clamp(comp.CaptureProgressTime / wzProto.CaptureTime, 0f, 1f);
 
         // Announce each 10% increment locally
@@ -579,9 +564,8 @@ public sealed partial class WarZoneSystem : EntitySystem
 
             if (finalBandOwnerId.HasValue && DoAllPointsBelongTo(finalBandOwnerId.Value))
             {
-                LockAllControlPoints();
                 var enemyTeam = finalBandOwnerId.Value == "RFBand" ? "ВС ЧРИ" : "ВС РФ";
-                _chatManager.DispatchServerAnnouncement($"ВНИМАНИЕ! {teamName} захватили все три точки (A, B, C)! Точки заблокированы! Начинается штурм базы {enemyTeam}!", Color.Red);
+                _chatManager.DispatchServerAnnouncement($"ВНИМАНИЕ! {teamName} захватили все три точки (A, B, C)! Открыт штурм базы {enemyTeam}!", Color.Red);
             }
         }
 
@@ -929,8 +913,9 @@ public sealed partial class WarZoneSystem : EntitySystem
         var filter = Filter.Empty().AddInRange(mapCoords, ChatSystem.VoiceRange);
         _chatManager.ChatMessageToManyFiltered(filter, ChatChannel.Emotes, message, message, zoneUid, false, true, colorOverride: null);
 
-        var isRfBase = wzComp.ZoneProto == "DutyBase" || wzComp.ZoneProto == "RFBASE" || wzComp.PortalName == "RFBase" || wzComp.PortalName == "RFBASE" || wzComp.DefendingBandProtoId == "RFBand";
-        var isCriBase = wzComp.ZoneProto == "FreedomBase" || wzComp.ZoneProto == "CRIBASE" || wzComp.PortalName == "CRIBase" || wzComp.PortalName == "CRIBASE" || wzComp.DefendingBandProtoId == "CRIBand";
+        var isControlPoint = IsControlPoint(wzComp);
+        var isRfBase = !isControlPoint && (wzComp.ZoneProto == "DutyBase" || wzComp.ZoneProto == "RFBASE" || wzComp.PortalName == "RFBase" || wzComp.PortalName == "RFBASE");
+        var isCriBase = !isControlPoint && (wzComp.ZoneProto == "FreedomBase" || wzComp.ZoneProto == "CRIBASE" || wzComp.PortalName == "CRIBase" || wzComp.PortalName == "CRIBASE");
 
         if (isRfBase && (wzComp.CurrentAttackerBandProtoId == "CRIBand" || attackerName.Contains("CRI", StringComparison.OrdinalIgnoreCase) || attackerName.Contains("\u0427\u0420\u0418", StringComparison.OrdinalIgnoreCase)))
         {

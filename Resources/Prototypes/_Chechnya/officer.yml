@@ -200,7 +200,7 @@
 - type: job
   id: ChechnyaCRIOfficer
   name: job-cri-officer
-  icon: ichkeria
+  icon: cri
   description: job-cri-desc
   playTimeTracker: JobCRIOfficer
   whitelisted: false
@@ -224,7 +224,7 @@
             - Freedom
         - type: Bands
           band: Stalker
-          bandIcon: ichkeria
+          bandIcon: cri
           bandProto: CRIBand
           bandRankId: 2
         - type: BlockTackingHolyItems

@@ -1,0 +1,241 @@
+# Офицерское снаряжение и роли (ВС РФ / ВС ЧРИ)
+
+- type: entity
+  parent: STClothingHeadBase
+  id: ClothingHeadBeretRF
+  name: берет ВС РФ
+  description: Офицерский берет Вооружённых Сил Российской Федерации.
+  suffix: Chechnya, RF
+  components:
+  - type: Sprite
+    sprite: _Stalker/Objects/Clothing/hats/beret_rus.rsi
+    scale: 0.8, 0.8
+  - type: Clothing
+    sprite: _Stalker/Objects/Clothing/hats/beret_rus.rsi
+
+- type: entity
+  parent: STClothingHeadBase
+  id: ClothingHeadBeretCRI
+  name: берет ВС ЧРИ
+  description: Офицерский берет Вооружённых Сил Чеченской Республики Ичкерия.
+  suffix: Chechnya, CRI
+  components:
+  - type: Sprite
+    sprite: _Stalker/Objects/Clothing/hats/beret_cri.rsi
+    scale: 0.8, 0.8
+  - type: Clothing
+    sprite: _Stalker/Objects/Clothing/hats/beret_cri.rsi
+
+- type: entity
+  parent: STClothingBackBase
+  id: ClothingBackpackRadioR159RF
+  name: рация Р-159 (ВС РФ)
+  description: Носимая армейская радиостанция ВС РФ. При установке на землю служит точкой возрождения для союзников. Без карманов.
+  suffix: Chechnya, RF
+  components:
+  - type: STWeight
+    self: 3.5
+  - type: Sprite
+    sprite: _Stalker/Objects/Clothing/backpacks/r159.rsi
+  - type: Clothing
+    sprite: _Stalker/Objects/Clothing/backpacks/r159.rsi
+    slots:
+    - back
+  - type: RallyRadio
+    team: RF
+    deployedProto: DeployedRallyR159RF
+
+- type: entity
+  parent: STClothingBackBase
+  id: ClothingBackpackRadioR159CRI
+  name: рация Р-159 (ВС ЧРИ)
+  description: Носимая армейская радиостанция ВС ЧРИ. При установке на землю служит точкой возрождения для союзников. Без карманов.
+  suffix: Chechnya, CRI
+  components:
+  - type: STWeight
+    self: 3.5
+  - type: Sprite
+    sprite: _Stalker/Objects/Clothing/backpacks/r159.rsi
+  - type: Clothing
+    sprite: _Stalker/Objects/Clothing/backpacks/r159.rsi
+    slots:
+    - back
+  - type: RallyRadio
+    team: CRI
+    deployedProto: DeployedRallyR159CRI
+
+- type: entity
+  id: DeployedRallyR159Base
+  abstract: true
+  name: рация Р-159 (ралли-поинт)
+  description: Развёрнутая радиостанция Р-159. Служит точкой возрождения для своей стороны. Враг может уничтожить её через ПКМ.
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _Stalker/Objects/Clothing/backpacks/r159.rsi
+    state: icon
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.25,0.25,0.25"
+        density: 100
+        mask:
+        - ItemMask
+        layer:
+        - LowImpassable
+  - type: DeployedRallyPoint
+
+- type: entity
+  parent: DeployedRallyR159Base
+  id: DeployedRallyR159RF
+  name: рация Р-159 ВС РФ (ралли-поинт)
+  suffix: Chechnya, RF
+  components:
+  - type: DeployedRallyPoint
+    team: RF
+
+- type: entity
+  parent: DeployedRallyR159Base
+  id: DeployedRallyR159CRI
+  name: рация Р-159 ВС ЧРИ (ралли-поинт)
+  suffix: Chechnya, CRI
+  components:
+  - type: DeployedRallyPoint
+    team: CRI
+
+# Стартовые наборы офицеров (кит медика + берет + Р-159 + 1 граната + бинокль)
+
+- type: startingGear
+  id: RFOfficerGear
+  equipment:
+    legs: ClothingLegsJeansVSR93
+    torso: ClothingTorsoTurtlenecksVSR93
+    shoes: STClothingShoesBootsCombatFilled
+    head: ClothingHeadBeretRF
+    outerClothing: ClothingOuterArmor6B2
+    suitstorage: STWeaponRifleAKS74U
+    belt: ClothingBeltGreenWebbingStalker
+    back: ClothingBackpackRadioR159RF
+    pocket1: RGD5Grenade
+    pocket2: Binocularus1
+  storage:
+    belt:
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - SessionMedkitCMS
+    - SessionMedkitAFAK
+
+- type: startingGear
+  id: CRIOfficerGear
+  equipment:
+    legs: ClothingLegsJeansM81
+    torso: ClothingTorsoTurtlenecksM81
+    shoes: STClothingShoesBootsCombatFilled
+    head: ClothingHeadBeretCRI
+    outerClothing: ClothingOuterArmor6B2
+    suitstorage: STWeaponRifleAKS74U
+    belt: ClothingBeltGreenWebbingStalker
+    back: ClothingBackpackRadioR159CRI
+    pocket1: RGD5Grenade
+    pocket2: Binocularus1
+  storage:
+    belt:
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - Chechnya545Mag30
+    - SessionMedkitCMS
+    - SessionMedkitAFAK
+
+# Роли офицеров
+
+- type: job
+  id: ChechnyaRFOfficer
+  name: job-rf-officer
+  icon: rus
+  description: job-rf-desc
+  playTimeTracker: JobRFOfficer
+  whitelisted: false
+  requirements:
+    - !type:SpeciesRequirement
+      species:
+      - Human
+      - Dwarf
+  startingGear: RFOfficerGear
+  supervisors: job-rf-supervisor
+  canBeAntag: false
+  special:
+    - !type:AddComponentSpecial
+      components:
+        - type: ChechnyaOfficer
+        - type: NpcFactionMember
+          factions:
+          - Duty
+        - type: Access
+          tags:
+            - Dolg
+        - type: Bands
+          band: Stalker
+          bandIcon: rus
+          bandProto: RFBand
+          bandRankId: 2
+        - type: BlockTackingHolyItems
+        - type: TeethPull
+          teethProto: ToothStalker
+          pullingItemTag: PliersStalker
+          teethCount: 3
+          initialTeeth: 3
+
+- type: job
+  id: ChechnyaCRIOfficer
+  name: job-cri-officer
+  icon: ichkeria
+  description: job-cri-desc
+  playTimeTracker: JobCRIOfficer
+  whitelisted: false
+  requirements:
+    - !type:SpeciesRequirement
+      species:
+      - Human
+      - Dwarf
+  startingGear: CRIOfficerGear
+  supervisors: job-cri-supervisor
+  canBeAntag: false
+  special:
+    - !type:AddComponentSpecial
+      components:
+        - type: ChechnyaOfficer
+        - type: NpcFactionMember
+          factions:
+          - Freedom
+        - type: Access
+          tags:
+            - Freedom
+        - type: Bands
+          band: Stalker
+          bandIcon: ichkeria
+          bandProto: CRIBand
+          bandRankId: 2
+        - type: BlockTackingHolyItems
+        - type: TeethPull
+          teethProto: ToothStalker
+          pullingItemTag: PliersStalker
+          teethCount: 3
+          initialTeeth: 3
+
+- type: playTimeTracker
+  id: JobRFOfficer
+
+- type: playTimeTracker
+  id: JobCRIOfficer

@@ -35,6 +35,11 @@ public sealed class TacticalMapUIController : UIController, IOnStateExited<Gamep
         {
             _window = UIManager.CreateWindow<TacticalMapWindow>();
             _window.OnClose += OnWindowClosed;
+            _window.OnPlaceMarker += (pos, type) =>
+            {
+                if (_net.IsConnected)
+                    _entitySystems.GetEntitySystem<TacticalMapClientSystem>().PlaceMarker(pos, type);
+            };
         }
 
         if (_window.IsOpen)

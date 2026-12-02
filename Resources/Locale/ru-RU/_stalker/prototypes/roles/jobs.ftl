@@ -241,6 +241,8 @@ job-evolver-symbiote-archon-supervisor = Защищать Зону, контро
 
 job-rf-shooter = Стрелок ВС РФ
 job-rf-medic = Медик ВС РФ
+job-rf-officer = Офицер ВС РФ
+job-cri-officer = Офицер ВС ЧРИ
 job-rf-rpk = Стрелок-пулеметчик ВС РФ
 job-rf-spec = 8-й ОСН
 job-rf-grenadier = Гранатометчик ВС РФ

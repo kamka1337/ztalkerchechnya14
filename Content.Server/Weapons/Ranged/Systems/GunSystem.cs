@@ -25,6 +25,7 @@ public sealed partial class GunSystem : SharedGunSystem
 {
     [Dependency] private readonly PricingSystem _pricing = default!;
     [Dependency] private readonly SharedMapSystem _map = default!;
+    [Dependency] private readonly Content.Server._Stalker.Weapon.GrenadeLauncher.TargetedGrenadeSystem _targetedGrenade = default!;
 
     private const float DamagePitchVariation = 0.05f;
 
@@ -217,6 +218,7 @@ public sealed partial class GunSystem : SharedGunSystem
         }
 
         ShootProjectile(uid, mapDirection, gunVelocity, gunUid, user, gun.ProjectileSpeedModified);
+        _targetedGrenade.Arm(uid, mapDirection.Length(), gun.ProjectileSpeedModified, user);
     }
 
     /// <summary>

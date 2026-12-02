@@ -38,6 +38,7 @@ public sealed class STGrenadeLauncherSystem : STSharedGrenadeLauncherSystem
     [Dependency] private readonly GunSystem _gunSystem = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly TargetedGrenadeSystem _targetedGrenade = default!;
     [Dependency] private readonly TagSystem _tagSystem = default!;
     [Dependency] private readonly IGameTiming _gameTiming = default!;
 
@@ -279,6 +280,7 @@ public sealed class STGrenadeLauncherSystem : STSharedGrenadeLauncherSystem
             gunVelocity = gunPhysics.LinearVelocity;
 
         _gunSystem.ShootProjectile(projectile, mapDirection, gunVelocity, gun, user, launcherComp.ProjectileSpeed);
+        _targetedGrenade.Arm(projectile, direction.Length(), launcherComp.ProjectileSpeed, user);
 
         if (launcherComp.SoundShot != null)
             _audio.PlayPvs(launcherComp.SoundShot, gun);

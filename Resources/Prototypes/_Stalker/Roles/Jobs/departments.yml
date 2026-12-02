@@ -118,6 +118,7 @@
   description: department-Stalker-description
   weight: 10
   roles:
+  - ChechnyaRFOfficer
   - ChechnyaRFShooter
   - ChechnyaRFMedic
   - ChechnyaRFRPK
@@ -133,6 +134,7 @@
   color: "#111111"
   weight: 8
   roles:
+  - ChechnyaCRIOfficer
   - ChechnyaCRIShooter
   - ChechnyaCRIMedic
   - ChechnyaCRIRPK

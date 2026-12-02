@@ -25,6 +25,11 @@ public sealed class TacticalMapControl : Control
     public byte PlayerTeam;
     public List<TacticalTeammateData> Teammates = new();
     public List<TacticalPointData> Points = new();
+    public List<TacticalMarkerData> Markers = new();
+    public List<TacticalRallyData> Rallies = new();
+
+    public TacticalMarkerType ActiveMarkerType = TacticalMarkerType.None;
+    public event Action<Vector2, TacticalMarkerType>? OnPlaceMarkerRequested;
 
     public float Zoom = 0.6f;
     public Vector2 Pan = Vector2.Zero;
@@ -51,13 +56,13 @@ public sealed class TacticalMapControl : Control
         var normX = (PlayerPos.X - MinX) / MapWidthWorld;
         var normY = (MaxY - PlayerPos.Y) / MapHeightWorld;
         var targetCenter = new Vector2(normX * BaseTextureSize.X * Zoom, normY * BaseTextureSize.Y * Zoom);
-        Pan = (Size / 2f) - targetCenter;
+        Pan = (PixelSize / 2f) - targetCenter;
         _initializedPan = true;
     }
 
     public void SetZoom(float newZoom)
     {
-        var centerScreen = Size / 2f;
+        var centerScreen = PixelSize / 2f;
         var oldZoom = Zoom;
         Zoom = Math.Clamp(newZoom, 0.3f, 3.5f);
         Pan = centerScreen - (centerScreen - Pan) * (Zoom / oldZoom);
@@ -68,9 +73,26 @@ public sealed class TacticalMapControl : Control
         base.KeyBindDown(args);
         if (args.Function == EngineKeyFunctions.Use)
         {
+            if (ActiveMarkerType != TacticalMarkerType.None)
+            {
+                var worldPos = ScreenToWorld(args.RelativePixelPosition);
+                OnPlaceMarkerRequested?.Invoke(worldPos, ActiveMarkerType);
+                return;
+            }
+
             _isDragging = true;
             _lastMousePos = args.PointerLocation.Position;
         }
+    }
+
+    private Vector2 ScreenToWorld(Vector2 screenPos)
+    {
+        var normX = (screenPos.X - Pan.X) / (BaseTextureSize.X * Zoom);
+        var normY = (screenPos.Y - Pan.Y) / (BaseTextureSize.Y * Zoom);
+        return new Vector2(
+            MinX + normX * MapWidthWorld,
+            MaxY - normY * MapHeightWorld
+        );
     }
 
     protected override void KeyBindUp(GUIBoundKeyEventArgs args)
@@ -87,7 +109,7 @@ public sealed class TacticalMapControl : Control
         base.MouseMove(args);
         if (_isDragging)
         {
-            Pan += args.Relative;
+            Pan += args.Relative * UIScale;
         }
     }
 
@@ -98,7 +120,7 @@ public sealed class TacticalMapControl : Control
         var factor = 1f + args.Delta.Y * 0.15f;
         Zoom = Math.Clamp(Zoom * factor, 0.3f, 3.5f);
 
-        var mousePos = args.RelativePosition;
+        var mousePos = args.RelativePixelPosition;
         Pan = mousePos - (mousePos - Pan) * (Zoom / oldZoom);
     }
 
@@ -122,7 +144,7 @@ public sealed class TacticalMapControl : Control
         }
 
         // 1. Dark Background
-        handle.DrawRect(new UIBox2(Vector2.Zero, Size), new Color(18, 22, 28));
+        handle.DrawRect(PixelSizeBox, new Color(18, 22, 28));
 
         // 2. Map Texture
         var mapBox = new UIBox2(Pan.X, Pan.Y, Pan.X + BaseTextureSize.X * Zoom, Pan.Y + BaseTextureSize.Y * Zoom);
@@ -133,6 +155,33 @@ public sealed class TacticalMapControl : Control
         {
             var sPos = WorldToScreen(pt.Position);
             DrawPointMarker(handle, pt, sPos);
+        }
+
+        // 3b. Draw Faction Rally Points (R-159)
+        foreach (var rally in Rallies)
+        {
+            var sPos = WorldToScreen(rally.Position);
+            var rallyColor = rally.BlockedByEnemy ? Color.FromHex("#EF4444") : Color.FromHex("#22C55E");
+            handle.DrawCircle(sPos, 7f, rallyColor);
+            handle.DrawCircle(sPos, 8f, Color.White, false);
+            var label = rally.BlockedByEnemy ? $"{rally.Label} (враг!)" : rally.Label;
+            handle.DrawString(_boldFont, sPos + new Vector2(10f, -6f), label, rallyColor);
+        }
+
+        // 3c. Draw Officer Markers (30s)
+        foreach (var marker in Markers)
+        {
+            var sPos = WorldToScreen(marker.Position);
+            var (mColor, mLabel) = marker.Type switch
+            {
+                TacticalMarkerType.Enemy => (Color.FromHex("#EF4444"), $"ВРАГ ({marker.RemainingSeconds}с)"),
+                TacticalMarkerType.Attack => (Color.FromHex("#F97316"), $"АТАКА ({marker.RemainingSeconds}с)"),
+                TacticalMarkerType.Move => (Color.FromHex("#06B6D4"), $"СЮДА ({marker.RemainingSeconds}с)"),
+                _ => (Color.White, "")
+            };
+            handle.DrawCircle(sPos, 9f, mColor, false);
+            handle.DrawCircle(sPos, 5f, mColor);
+            handle.DrawString(_boldFont, sPos + new Vector2(11f, -6f), mLabel, mColor);
         }
 
         // 4. Draw Living Teammates

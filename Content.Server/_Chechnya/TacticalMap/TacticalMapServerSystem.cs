@@ -1,9 +1,13 @@
 using System.Numerics;
+using Content.Server._Chechnya.Officer;
 using Content.Server._Stalker.WarZone;
+using Content.Shared._Chechnya.Officer;
 using Content.Shared._Chechnya.TacticalMap;
 using Content.Shared._Stalker.Bands;
+using Content.Shared._Stalker.Chechnya;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
+using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -13,28 +17,74 @@ using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Chechnya.TacticalMap;
 
 public sealed class TacticalMapServerSystem : EntitySystem
 {
+    private const double MarkerLifetimeSeconds = 30.0;
+
     [Dependency] private readonly IPlayerManager _playerManager = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly TransformSystem _transform = default!;
     [Dependency] private readonly SharedActionsSystem _actions = default!;
     [Dependency] private readonly NpcFactionSystem _factions = default!;
+    [Dependency] private readonly ChechnyaRallySystem _rallySystem = default!;
 
     private static readonly EntProtoId ActionOpenTacticalMap = "ActionOpenTacticalMap";
     private static readonly ProtoId<NpcFactionPrototype> FactionDuty = "Duty";
     private static readonly ProtoId<NpcFactionPrototype> FactionFreedom = "Freedom";
     private static readonly ProtoId<NpcFactionPrototype> FactionBandsUnion = "BandsUnion";
 
+    private readonly List<(byte Team, Vector2 Position, TacticalMarkerType Type, TimeSpan ExpiresAt)> _markers = new();
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeNetworkEvent<RequestTacticalMapDataEvent>(OnRequestMapData);
+        SubscribeNetworkEvent<PlaceTacticalMarkerEvent>(OnPlaceMarker);
         SubscribeLocalEvent<HumanoidAppearanceComponent, PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<OpenTacticalMapActionEvent>(OnOpenTacticalMapAction);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+    }
+
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
+    {
+        _markers.Clear();
+    }
+
+    private void OnPlaceMarker(PlaceTacticalMarkerEvent ev, EntitySessionEventArgs args)
+    {
+        if (ev.MarkerType == TacticalMarkerType.None)
+            return;
+
+        if (args.SenderSession.AttachedEntity is not { } playerUid || !Exists(playerUid))
+            return;
+
+        if (!HasComp<ChechnyaOfficerComponent>(playerUid))
+            return;
+
+        var team = GetPlayerTeam(playerUid);
+        if (team == 0)
+            return;
+
+        PruneExpiredMarkers();
+        _markers.Add((team, ev.WorldPosition, ev.MarkerType, _timing.CurTime + TimeSpan.FromSeconds(MarkerLifetimeSeconds)));
+
+        var response = BuildMapData(playerUid);
+        RaiseNetworkEvent(response, args.SenderSession.Channel);
+    }
+
+    private void PruneExpiredMarkers()
+    {
+        var now = _timing.CurTime;
+        for (var i = _markers.Count - 1; i >= 0; i--)
+        {
+            if (_markers[i].ExpiresAt <= now)
+                _markers.RemoveAt(i);
+        }
     }
 
     private void OnPlayerAttached(EntityUid uid, HumanoidAppearanceComponent component, PlayerAttachedEvent args)
@@ -83,8 +133,44 @@ public sealed class TacticalMapServerSystem : EntitySystem
         var response = new TacticalMapDataEvent
         {
             PlayerPosition = playerPos,
-            PlayerTeam = playerTeam
+            PlayerTeam = playerTeam,
+            IsOfficer = HasComp<ChechnyaOfficerComponent>(playerUid)
         };
+
+        PruneExpiredMarkers();
+        var now = _timing.CurTime;
+        foreach (var marker in _markers)
+        {
+            if (marker.Team != playerTeam)
+                continue;
+
+            var rem = (int) Math.Ceiling((marker.ExpiresAt - now).TotalSeconds);
+            if (rem <= 0)
+                continue;
+
+            response.Markers.Add(new TacticalMarkerData
+            {
+                Position = marker.Position,
+                Type = marker.Type,
+                RemainingSeconds = rem
+            });
+        }
+
+        var rallyTeam = playerTeam switch
+        {
+            1 => ChechnyaTeam.RF,
+            2 => ChechnyaTeam.CRI,
+            _ => ChechnyaTeam.None
+        };
+        foreach (var rally in _rallySystem.GetRalliesForTeam(rallyTeam))
+        {
+            response.Rallies.Add(new TacticalRallyData
+            {
+                Position = rally.Position,
+                Label = rally.Label,
+                BlockedByEnemy = rally.BlockedByEnemy
+            });
+        }
 
         // Teammates: living humanoids of the same team
         var query = EntityQueryEnumerator<HumanoidAppearanceComponent, MobStateComponent, TransformComponent, MetaDataComponent>();

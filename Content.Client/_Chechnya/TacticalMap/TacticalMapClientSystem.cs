@@ -32,6 +32,15 @@ public sealed class TacticalMapClientSystem : EntitySystem
         RaiseNetworkEvent(new RequestTacticalMapDataEvent());
     }
 
+    public void PlaceMarker(System.Numerics.Vector2 worldPos, TacticalMarkerType markerType)
+    {
+        RaiseNetworkEvent(new PlaceTacticalMarkerEvent
+        {
+            WorldPosition = worldPos,
+            MarkerType = markerType
+        });
+    }
+
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);

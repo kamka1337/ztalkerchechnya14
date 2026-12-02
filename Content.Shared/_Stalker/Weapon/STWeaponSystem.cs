@@ -19,6 +19,8 @@ public sealed class STWeaponSystem : EntitySystem
     [Dependency] private readonly STProjectileSystem _projectile = default!;
     [Dependency] private readonly RDStatusEffectSystem _statusEffect = default!;
 
+    private readonly HashSet<Entity<STDeafedGunfireComponent>> _deafenedBuffer = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -35,8 +37,9 @@ public sealed class STWeaponSystem : EntitySystem
 
     private void OnGunShoot(Entity<STDeaferGunfireComponent> entity, ref GunShotEvent args)
     {
-        var entities = _entityLookup.GetEntitiesInRange<STDeafedGunfireComponent>(_transform.GetMapCoordinates(args.User), 2.5f);
-        foreach (var entityUid in entities)
+        _deafenedBuffer.Clear();
+        _entityLookup.GetEntitiesInRange(_transform.GetMapCoordinates(args.User), 2.5f, _deafenedBuffer);
+        foreach (var entityUid in _deafenedBuffer)
         {
             if (_inventory.TryGetSlotEntity(entityUid, "head", out var head) && HasComp<STDeafedGunfireProtectionComponent>(head))
                 continue;

@@ -3,20 +3,21 @@
   parent: BaseGameRule
   components:
   - type: WeatherSchedulerRule
-    # Default pool for maps without overrides
+    # Default pool for maps without overrides (Chechnya winter)
     weatherPool:
-      STRain: 3.0
-      STStorm: 1.0
-      STFogLight: 1.0
-      STFogHeavy: 0.5
-    clearWeatherWeight: 4.0
+      SnowfallLight: 3.0
+      SnowfallMedium: 2.0
+      SnowfallHeavy: 1.5
+      STFogLight: 1.5
+      STFogHeavy: 0.8
+    clearWeatherWeight: 3.5
     changeInterval:
-      min: 1500
-      max: 2700
+      min: 300
+      max: 600
     weatherDuration:
       min: 120
-      max: 600
-    pauseDuringEmission: true
+      max: 300
+    pauseDuringEmission: false
 
     # Per-map overrides using STMapKey values
     # Maps without STMapKey that have StalkerSafeZoneComponent are auto-skipped

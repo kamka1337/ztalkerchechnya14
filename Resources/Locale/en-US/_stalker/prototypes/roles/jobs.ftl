@@ -2,6 +2,8 @@ job-military-rules = This is your military role. Maintain order in the Zone, kee
 
 job-rf-shooter = RF Rifleman
 job-rf-medic = RF Medic
+job-rf-officer = RF Officer
+job-cri-officer = CRI Officer
 job-rf-rpk = RF Gunner RPK
 job-rf-spec = 8th OSN
 job-rf-grenadier = RF Grenadier

@@ -5,6 +5,7 @@ using Content.Shared._Stalker.Chechnya;
 using Content.Shared.GameTicking;
 using Content.Shared.Roles;
 using Robust.Server.Player;
+using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -27,6 +28,24 @@ public sealed class ChechnyaTeamSystem : EntitySystem
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnPlayerJoinedLobby);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
         SubscribeLocalEvent<StationJobsGetCandidatesEvent>(OnStationJobsGetCandidates);
+        _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _playerManager.PlayerStatusChanged -= OnPlayerStatusChanged;
+    }
+
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
+    {
+        if (args.NewStatus != SessionStatus.Disconnected)
+            return;
+
+        if (_playerTeams.Remove(args.Session.UserId))
+        {
+            BroadcastTeamCounts();
+        }
     }
 
     private void OnStationJobsGetCandidates(ref StationJobsGetCandidatesEvent ev)

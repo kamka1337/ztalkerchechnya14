@@ -21,6 +21,38 @@ public struct TacticalPointData
 }
 
 [Serializable, NetSerializable]
+public enum TacticalMarkerType : byte
+{
+    None = 0,
+    Enemy = 1,
+    Attack = 2,
+    Move = 3
+}
+
+[Serializable, NetSerializable]
+public struct TacticalMarkerData
+{
+    public Vector2 Position;
+    public TacticalMarkerType Type;
+    public int RemainingSeconds;
+}
+
+[Serializable, NetSerializable]
+public struct TacticalRallyData
+{
+    public Vector2 Position;
+    public string Label;
+    public bool BlockedByEnemy;
+}
+
+[Serializable, NetSerializable]
+public sealed class PlaceTacticalMarkerEvent : EntityEventArgs
+{
+    public Vector2 WorldPosition;
+    public TacticalMarkerType MarkerType;
+}
+
+[Serializable, NetSerializable]
 public sealed class RequestTacticalMapDataEvent : EntityEventArgs
 {
 }
@@ -30,8 +62,11 @@ public sealed class TacticalMapDataEvent : EntityEventArgs
 {
     public Vector2 PlayerPosition;
     public byte PlayerTeam;
+    public bool IsOfficer;
     public List<TacticalTeammateData> Teammates = new();
     public List<TacticalPointData> Points = new();
+    public List<TacticalMarkerData> Markers = new();
+    public List<TacticalRallyData> Rallies = new();
 }
 
 [Serializable, NetSerializable]

@@ -366,6 +366,12 @@ namespace Content.Server.GameTicking
             DebugTools.AssertNotNull(mobMaybe);
             mob = mobMaybe!.Value;
 
+            if (EntityManager.System<Content.Server._Chechnya.Officer.ChechnyaRallySystem>()
+                .TryConsumeSelectedRallySpawn(player.UserId, out var rallyCoords))
+            {
+                _transform.SetCoordinates(mob, rallyCoords);
+            }
+
             _mind.TransferTo(newMind, mob);
 
             _roles.MindAddJobRole(newMind, silent: silent, jobPrototype: jobId);

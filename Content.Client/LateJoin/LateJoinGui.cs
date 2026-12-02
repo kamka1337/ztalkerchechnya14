@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Client.CrewManifest;
 using Content.Client.GameTicking.Managers;
 using Content.Client.Lobby;
+using Content.Client._Chechnya.Officer;
 using Content.Client._Stalker.Chechnya;
 using Content.Shared._Stalker.Chechnya;
 using Content.Client.UserInterface.Controls;
@@ -71,9 +72,7 @@ namespace Content.Client.LateJoin
             SelectedId += x =>
             {
                 var (station, jobId) = x;
-                _sawmill.Info($"Late joining as ID: {jobId}");
-                _consoleHost.ExecuteCommand($"joingame {CommandParsing.Escape(jobId)} {station}");
-                Close();
+                HandleJobSelected(station, jobId);
             };
 
             _gameTicker.LobbyJobsAvailableUpdated += JobsAvailableUpdated;
@@ -81,6 +80,143 @@ namespace Content.Client.LateJoin
             var teamSys = _entitySystem.GetEntitySystem<ChechnyaTeamClientSystem>();
             teamSys.TeamChanged += OnTeamUpdated;
             teamSys.CountsChanged += OnTeamCountsUpdated;
+
+            if (_entitySystem.TryGetEntitySystem<ChechnyaRallyClientSystem>(out var rallySys))
+            {
+                rallySys.RequestRallies();
+            }
+        }
+
+        private void HandleJobSelected(NetEntity station, string jobId)
+        {
+            if (jobId is "ChechnyaRFOfficer" or "ChechnyaCRIOfficer")
+            {
+                ShowOfficerConfirmDialog(() => ProceedToSpawnSelection(station, jobId));
+                return;
+            }
+
+            ProceedToSpawnSelection(station, jobId);
+        }
+
+        private void ShowOfficerConfirmDialog(Action onConfirm)
+        {
+            var win = new DefaultWindow
+            {
+                Title = "Подтверждение роли командира",
+                MinSize = new Vector2(400, 160),
+                SetSize = new Vector2(400, 160),
+            };
+
+            var root = new BoxContainer
+            {
+                Orientation = LayoutOrientation.Vertical,
+                Margin = new Thickness(12, 10, 12, 10),
+                SeparationOverride = 14,
+            };
+
+            root.AddChild(new Label
+            {
+                Text = "Вы заходите за важную роль.\nВы понимаете, что должны выступать в роли командира?",
+                Align = Label.AlignMode.Center,
+            });
+
+            var row = new BoxContainer
+            {
+                Orientation = LayoutOrientation.Horizontal,
+                HorizontalAlignment = HAlignment.Center,
+                SeparationOverride = 16,
+            };
+
+            var yesBtn = new Button { Text = "Да", MinWidth = 110, MinHeight = 36 };
+            yesBtn.OnPressed += _ =>
+            {
+                win.Close();
+                onConfirm();
+            };
+
+            var noBtn = new Button { Text = "Нет", MinWidth = 110, MinHeight = 36 };
+            noBtn.OnPressed += _ => win.Close();
+
+            row.AddChild(yesBtn);
+            row.AddChild(noBtn);
+            root.AddChild(row);
+            win.Contents.AddChild(root);
+            win.OpenCentered();
+        }
+
+        private void ProceedToSpawnSelection(NetEntity station, string jobId)
+        {
+            if (!_entitySystem.TryGetEntitySystem<ChechnyaRallyClientSystem>(out var rallySys) ||
+                rallySys.Rallies.Count == 0)
+            {
+                FinishJoin(station, jobId, null);
+                return;
+            }
+
+            var win = new DefaultWindow
+            {
+                Title = "Выбор точки возрождения",
+                MinSize = new Vector2(360, 260),
+                SetSize = new Vector2(360, 260),
+            };
+
+            var root = new BoxContainer
+            {
+                Orientation = LayoutOrientation.Vertical,
+                Margin = new Thickness(12, 10, 12, 10),
+                SeparationOverride = 8,
+            };
+
+            root.AddChild(new Label
+            {
+                Text = "Выберите место появления:",
+                StyleClasses = { "LabelHeadingBigger" },
+                Align = Label.AlignMode.Center
+            });
+
+            var baseBtn = new Button
+            {
+                Text = "Главная база",
+                MinHeight = 38,
+                HorizontalExpand = true,
+            };
+            baseBtn.OnPressed += _ =>
+            {
+                win.Close();
+                FinishJoin(station, jobId, null);
+            };
+            root.AddChild(baseBtn);
+
+            foreach (var rally in rallySys.Rallies)
+            {
+                var r = rally;
+                var btn = new Button
+                {
+                    Text = r.BlockedByEnemy ? $"{r.Label} (враг рядом — заблокировано)" : r.Label,
+                    Disabled = r.BlockedByEnemy,
+                    MinHeight = 38,
+                    HorizontalExpand = true,
+                };
+                btn.OnPressed += _ =>
+                {
+                    win.Close();
+                    FinishJoin(station, jobId, r.Entity);
+                };
+                root.AddChild(btn);
+            }
+
+            win.Contents.AddChild(root);
+            win.OpenCentered();
+        }
+
+        private void FinishJoin(NetEntity station, string jobId, NetEntity? rallyEntity)
+        {
+            _sawmill.Info($"Late joining as ID: {jobId}");
+            var cmd = rallyEntity != null
+                ? $"joingame {CommandParsing.Escape(jobId)} {station} {rallyEntity.Value}"
+                : $"joingame {CommandParsing.Escape(jobId)} {station}";
+            _consoleHost.ExecuteCommand(cmd);
+            Close();
         }
 
         private void OnTeamUpdated(ChechnyaTeam _)

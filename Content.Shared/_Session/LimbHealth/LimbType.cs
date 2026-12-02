@@ -58,7 +58,7 @@ public static class LimbTypeExtensions
 
     public static float HitChance(this LimbType limb) => limb switch
     {
-        LimbType.Head => 0.65f,
+        LimbType.Head => 0.30f,
         LimbType.Chest => 0.90f,
         LimbType.Abdomen => 0.85f,
         LimbType.LeftArm or LimbType.RightArm => 0.80f,

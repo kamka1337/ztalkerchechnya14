@@ -207,7 +207,7 @@
   parent: BaseStorageItem
   id: SessionMedkitAFAK
   name: AFAK
-  description: Боевая аптечка. Четыре шприца транексама, бинт, два жгута Эсмарха и CALOK.
+  description: Боевая аптечка. Семь шприцов транексама, бинт, два жгута Эсмарха и три CALOK.
   components:
   - type: Sprite
     sprite: _Session/Objects/Medical/afak.rsi
@@ -222,11 +222,12 @@
   - type: StorageFill
     contents:
     - id: SessionSyringeTranexam
-      amount: 4
+      amount: 7
     - id: SessionBandage
     - id: SessionEsmarchTourniquet
       amount: 2
     - id: SessionCalok
+      amount: 3
 
 - type: entity
   parent: BaseStorageItem

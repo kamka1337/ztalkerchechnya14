@@ -27,6 +27,7 @@ public sealed class LimbMedicalSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<LimbSyringeComponent, AfterInteractEvent>(OnSyringeInteract);
+        SubscribeLocalEvent<LimbSyringeComponent, UseInHandEvent>(OnSyringeUseInHand);
         SubscribeLocalEvent<LimbSyringeComponent, LimbSyringeDoAfterEvent>(OnSyringeDoAfter);
 
         SubscribeLocalEvent<LimbSurgeryToolComponent, AfterInteractEvent>(OnSurgeryInteract);
@@ -34,6 +35,7 @@ public sealed class LimbMedicalSystem : EntitySystem
         SubscribeLocalEvent<LimbSurgeryToolComponent, LimbSurgeryDoAfterEvent>(OnSurgeryDoAfter);
 
         SubscribeLocalEvent<LimbBleedCureComponent, AfterInteractEvent>(OnBleedCureInteract);
+        SubscribeLocalEvent<LimbBleedCureComponent, UseInHandEvent>(OnBleedCureUseInHand);
         SubscribeLocalEvent<LimbBleedCureComponent, LimbBleedCureDoAfterEvent>(OnBleedCureDoAfter);
     }
 
@@ -47,27 +49,40 @@ public sealed class LimbMedicalSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
 
-        if (!HasComp<LimbHealthComponent>(target))
+        if (StartSyringe(ent, args.User, target))
+            args.Handled = true;
+    }
+
+    private void OnSyringeUseInHand(Entity<LimbSyringeComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled)
             return;
 
-        args.Handled = true;
+        if (StartSyringe(ent, args.User, args.User))
+            args.Handled = true;
+    }
+
+    private bool StartSyringe(Entity<LimbSyringeComponent> ent, EntityUid user, EntityUid target)
+    {
+        if (!HasComp<LimbHealthComponent>(target))
+            return false;
 
         if (ent.Comp.Spent)
         {
-            _popup.PopupEntity("Шприц уже использован.", ent.Owner, args.User);
-            return;
+            _popup.PopupEntity("Шприц уже использован.", ent.Owner, user);
+            return true;
         }
 
-        var limb = GetSelected(args.User);
+        var limb = GetSelected(user);
 
         if (_limbs.IsDestroyed(target, limb))
         {
-            _popup.PopupEntity("Конечность выбита - шприц не поможет.", target, args.User);
-            return;
+            _popup.PopupEntity("Конечность выбита - шприц не поможет.", target, user);
+            return true;
         }
 
         var ev = new LimbSyringeDoAfterEvent(limb);
-        var doAfter = new DoAfterArgs(EntityManager, args.User, ent.Comp.Delay, ev, ent.Owner, target, ent.Owner)
+        var doAfter = new DoAfterArgs(EntityManager, user, ent.Comp.Delay, ev, ent.Owner, target, ent.Owner)
         {
             NeedHand = true,
             BreakOnMove = true,
@@ -75,6 +90,7 @@ public sealed class LimbMedicalSystem : EntitySystem
             BlockDuplicate = true,
         };
         _doAfter.TryStartDoAfter(doAfter);
+        return true;
     }
 
     private void OnSyringeDoAfter(Entity<LimbSyringeComponent> ent, ref LimbSyringeDoAfterEvent args)
@@ -127,45 +143,58 @@ public sealed class LimbMedicalSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
 
-        if (!HasComp<LimbHealthComponent>(target))
+        if (StartBleedCure(ent, args.User, target))
+            args.Handled = true;
+    }
+
+    private void OnBleedCureUseInHand(Entity<LimbBleedCureComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled)
             return;
 
-        args.Handled = true;
+        if (StartBleedCure(ent, args.User, args.User))
+            args.Handled = true;
+    }
+
+    private bool StartBleedCure(Entity<LimbBleedCureComponent> ent, EntityUid user, EntityUid target)
+    {
+        if (!HasComp<LimbHealthComponent>(target))
+            return false;
 
         if (ent.Comp.Spent)
         {
-            _popup.PopupEntity("Уже использовано.", ent.Owner, args.User);
-            return;
+            _popup.PopupEntity("Уже использовано.", ent.Owner, user);
+            return true;
         }
 
-        var limb = GetSelected(args.User);
+        var limb = GetSelected(user);
 
         if (ent.Comp.ArmsLegsOnly && !(limb.IsArm() || limb.IsLeg()))
         {
-            _popup.PopupEntity("Это средство накладывается только на руки и ноги.", target, args.User);
-            return;
+            _popup.PopupEntity("Это средство накладывается только на руки и ноги.", target, user);
+            return true;
         }
 
         if (!_limbs.TryGetBleed(target, limb, out var heavy))
         {
-            _popup.PopupEntity("На этой конечности нет кровотечения.", target, args.User);
-            return;
+            _popup.PopupEntity("На этой конечности нет кровотечения.", target, user);
+            return true;
         }
 
         if (heavy && !ent.Comp.CuresHeavy)
         {
-            _popup.PopupEntity("Это средство не останавливает сильное кровотечение.", target, args.User);
-            return;
+            _popup.PopupEntity("Это средство не останавливает сильное кровотечение.", target, user);
+            return true;
         }
 
         if (!heavy && !ent.Comp.CuresLight)
         {
-            _popup.PopupEntity("Это средство предназначено только для сильных кровотечений.", target, args.User);
-            return;
+            _popup.PopupEntity("Это средство предназначено только для сильных кровотечений.", target, user);
+            return true;
         }
 
         var ev = new LimbBleedCureDoAfterEvent(limb);
-        var doAfter = new DoAfterArgs(EntityManager, args.User, ent.Comp.Delay, ev, ent.Owner, target, ent.Owner)
+        var doAfter = new DoAfterArgs(EntityManager, user, ent.Comp.Delay, ev, ent.Owner, target, ent.Owner)
         {
             NeedHand = true,
             BreakOnMove = true,
@@ -173,6 +202,7 @@ public sealed class LimbMedicalSystem : EntitySystem
             BlockDuplicate = true,
         };
         _doAfter.TryStartDoAfter(doAfter);
+        return true;
     }
 
     private void OnBleedCureDoAfter(Entity<LimbBleedCureComponent> ent, ref LimbBleedCureDoAfterEvent args)

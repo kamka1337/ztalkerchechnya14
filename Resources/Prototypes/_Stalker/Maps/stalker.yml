@@ -18,6 +18,7 @@
             ChechnyaRFGrenadier: [ 0, 5 ]
             ChechnyaRFPKM: [ 0, 3 ]
             ChechnyaRFSniper: [ 0, 8 ]
+            ChechnyaRFOfficer: [ 0, 4 ]
             ##
             ChechnyaCRIShooter: [ 0, 40 ]
             ChechnyaCRIMedic: [ 0, 10 ]
@@ -26,3 +27,4 @@
             ChechnyaCRIGrenadier: [ 0, 5 ]
             ChechnyaCRIPKM: [ 0, 3 ]
             ChechnyaCRISniper: [ 0, 8 ]
+            ChechnyaCRIOfficer: [ 0, 4 ]

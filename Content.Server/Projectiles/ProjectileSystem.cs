@@ -28,6 +28,25 @@ public sealed class ProjectileSystem : SharedProjectileSystem
     [Dependency] private readonly InventorySystem _inventory = default!; // Stalker-Changes
     [Dependency] private readonly IPrototypeManager _prototype = default!; // Stalker-Changes
 
+    private static readonly string[] ArmorSlots =
+    {
+        "outerClothing",
+        "head",
+        "cloak",
+        "eyes",
+        "ears",
+        "mask",
+        "jumpsuit",
+        "neck",
+        "back",
+        "belt",
+        "gloves",
+        "shoes",
+        "id",
+        "legs",
+        "torso"
+    };
+
     public override void Initialize()
     {
         base.Initialize();
@@ -43,30 +62,21 @@ public sealed class ProjectileSystem : SharedProjectileSystem
 
         // stalker-changes-start
         var ignoreResitance = false;
-        List<EntityUid> ignore = new();
-        string[] slots = {
-            "outerClothing",
-            "head",
-            "cloak",
-            "eyes",
-            "ears",
-            "mask",
-            "jumpsuit",
-            "neck",
-            "back",
-            "belt",
-            "gloves",
-            "shoes",
-            "id",
-            "legs",
-            "torso"
-        };
+        List<EntityUid>? ignore = null;
 
-        foreach (var slot in slots)
+        if (HasComp<Content.Shared.Inventory.InventoryComponent>(args.OtherEntity))
         {
-            if (_inventory.TryGetSlotEntity(args.OtherEntity, slot, out var entity) && TryComp<ArmorComponent>(entity, out var armorComp) && armorComp.ArmorClass.HasValue)
-                if (component.ProjectileClass >= armorComp.ArmorClass.Value)
-                    ignore.Add(entity.Value);
+            foreach (var slot in ArmorSlots)
+            {
+                if (_inventory.TryGetSlotEntity(args.OtherEntity, slot, out var entity) && TryComp<ArmorComponent>(entity, out var armorComp) && armorComp.ArmorClass.HasValue)
+                {
+                    if (component.ProjectileClass >= armorComp.ArmorClass.Value)
+                    {
+                        ignore ??= new List<EntityUid>();
+                        ignore.Add(entity.Value);
+                    }
+                }
+            }
         }
 
         if (TryComp<DamageableComponent>(args.OtherEntity, out var damageable) && damageable.DamageModifierSetId != null)
@@ -96,16 +106,19 @@ public sealed class ProjectileSystem : SharedProjectileSystem
         }
         var deleted = Deleted(target);
 
-        if (_damageableSystem.TryChangeDamage((target, damageableComponent), ev.Damage, out var damage, component.IgnoreResistances || ignoreResitance, origin: component.Shooter, ignoreResistors: ignore) && Exists(component.Shooter)) // Stalker-Changes-IgnoreResistors
+        if (_damageableSystem.TryChangeDamage((target, damageableComponent), ev.Damage, out var damage, component.IgnoreResistances || ignoreResitance, origin: component.Shooter, ignoreResistors: ignore)) // Stalker-Changes-IgnoreResistors
         {
             if (!deleted)
             {
                 _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, Filter.Pvs(target, entityManager: EntityManager));
             }
 
-            _adminLogger.Add(LogType.BulletHit,
-                LogImpact.Medium,
-                $"Projectile {ToPrettyString(uid):projectile} shot by {ToPrettyString(component.Shooter!.Value):user} hit {otherName:target} and dealt {damage:damage} damage");
+            if (Exists(component.Shooter))
+            {
+                _adminLogger.Add(LogType.BulletHit,
+                    LogImpact.Medium,
+                    $"Projectile {ToPrettyString(uid):projectile} shot by {ToPrettyString(component.Shooter!.Value):user} hit {otherName:target} and dealt {damage:damage} damage");
+            }
 
             // If penetration is to be considered, we need to do some checks to see if the projectile should stop.
             if (component.PenetrationThreshold != 0)
@@ -146,6 +159,10 @@ public sealed class ProjectileSystem : SharedProjectileSystem
             {
                 component.ProjectileSpent = true;
             }
+        }
+        else if (component.PenetrationThreshold == 0 || damageableComponent == null)
+        {
+            component.ProjectileSpent = true;
         }
 
         if (!deleted)

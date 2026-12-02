@@ -13,6 +13,7 @@
       types:
         Piercing: 279
   - type: ExplodeOnTrigger
+  - type: DetonateAtTarget
   - type: Explosive
     explosionType: Default
     totalIntensity: 35
@@ -30,6 +31,7 @@
     layers:
       - state: grenade
   - type: ExplodeOnTrigger
+  - type: DetonateAtTarget
   - type: Explosive
     explosionType: Default
     totalIntensity: 150
@@ -53,6 +55,7 @@
       reagents:
       - ReagentId: TearGas
         Quantity: 100
+  - type: DetonateAtTarget
 
 
 - type: entity
@@ -68,5 +71,6 @@
   - type: SmokeOnTrigger
     duration: 23
     spreadAmount: 15
+  - type: DetonateAtTarget
 
 

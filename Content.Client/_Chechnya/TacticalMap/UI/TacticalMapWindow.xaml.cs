@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Chechnya.TacticalMap;
@@ -10,6 +11,8 @@ namespace Content.Client._Chechnya.TacticalMap.UI;
 [GenerateTypedNameReferences]
 public sealed partial class TacticalMapWindow : DefaultWindow
 {
+    public event Action<Vector2, TacticalMarkerType>? OnPlaceMarker;
+
     public TacticalMapWindow()
     {
         RobustXamlLoader.Load(this);
@@ -17,6 +20,22 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         ZoomInButton.OnPressed += _ => MapControl.SetZoom(MapControl.Zoom * 1.25f);
         ZoomOutButton.OnPressed += _ => MapControl.SetZoom(MapControl.Zoom / 1.25f);
         CenterButton.OnPressed += _ => MapControl.CenterOnPlayer();
+
+        ModePanButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.None);
+        ModeEnemyButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Enemy);
+        ModeAttackButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Attack);
+        ModeMoveButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Move);
+
+        MapControl.OnPlaceMarkerRequested += (pos, type) => OnPlaceMarker?.Invoke(pos, type);
+    }
+
+    private void SetMarkerMode(TacticalMarkerType type)
+    {
+        MapControl.ActiveMarkerType = type;
+        ModePanButton.Pressed = type == TacticalMarkerType.None;
+        ModeEnemyButton.Pressed = type == TacticalMarkerType.Enemy;
+        ModeAttackButton.Pressed = type == TacticalMarkerType.Attack;
+        ModeMoveButton.Pressed = type == TacticalMarkerType.Move;
     }
 
     public void UpdateData(TacticalMapDataEvent msg)
@@ -25,6 +44,12 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         MapControl.PlayerTeam = msg.PlayerTeam;
         MapControl.Teammates = msg.Teammates;
         MapControl.Points = msg.Points;
+        MapControl.Markers = msg.Markers;
+        MapControl.Rallies = msg.Rallies;
+
+        OfficerMarkerBar.Visible = msg.IsOfficer;
+        if (!msg.IsOfficer && MapControl.ActiveMarkerType != TacticalMarkerType.None)
+            SetMarkerMode(TacticalMarkerType.None);
 
         TeammateCountLabel.Text = $"Живых союзников: {msg.Teammates.Count}";
 

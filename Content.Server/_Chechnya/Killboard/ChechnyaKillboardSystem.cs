@@ -43,7 +43,7 @@ public sealed class ChechnyaKillboardSystem : EntitySystem
 
         var attackerId = actor.PlayerSession.UserId;
         var team = _teamSystem.GetPlayerTeam(attackerId);
-        var name = MetaData(origin).EntityName;
+        var name = actor.PlayerSession.Name;
 
         _lastAttackers[ent.Owner] = (attackerId, name, team, _timing.CurTime);
     }
@@ -104,7 +104,7 @@ public sealed class ChechnyaKillboardSystem : EntitySystem
                 _ => ("?", "#A0A8B4")
             };
 
-            ev.AddLine($"[color=#F5B025]#{i + 1}[/color] [color={color}][{teamTag}][/color] {entry.Name} — [bold]{entry.Kills}[/bold]");
+            ev.AddLine($"[color=#F5B025]#{i + 1}[/color] [color={color}][{teamTag}][/color] {entry.Name} - [bold]{entry.Kills}[/bold]");
         }
     }
 

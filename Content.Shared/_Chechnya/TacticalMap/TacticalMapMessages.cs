@@ -65,7 +65,8 @@ public sealed class TacticalMapDataEvent : EntityEventArgs
     public Vector2 PlayerPosition;
     public byte PlayerTeam;
     public bool IsOfficer;
-    public int StrikeCooldownSeconds;
+    public int MortarCooldownSeconds;
+    public int SmokeCooldownSeconds;
     public List<TacticalTeammateData> Teammates = new();
     public List<TacticalPointData> Points = new();
     public List<TacticalMarkerData> Markers = new();

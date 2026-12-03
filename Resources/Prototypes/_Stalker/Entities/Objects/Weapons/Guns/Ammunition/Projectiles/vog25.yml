@@ -13,6 +13,9 @@
       types:
         Piercing: 279
   - type: ExplodeOnTrigger
+  - type: SpawnOnTrigger
+    proto: ChechnyaVOGVisualEffect
+    useMapCoords: true
   - type: DetonateAtTarget
   - type: Explosive
     explosionType: ChechnyaVOG
@@ -31,6 +34,9 @@
     layers:
       - state: grenade
   - type: ExplodeOnTrigger
+  - type: SpawnOnTrigger
+    proto: ChechnyaVOGVisualEffect
+    useMapCoords: true
   - type: DetonateAtTarget
   - type: Explosive
     explosionType: ChechnyaVOG

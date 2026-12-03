@@ -60,12 +60,15 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         if (!msg.IsOfficer && MapControl.ActiveMarkerType != TacticalMarkerType.None)
             SetMarkerMode(TacticalMarkerType.None);
 
-        var cd = msg.StrikeCooldownSeconds;
-        ModeSmokeButton.Disabled = cd > 0;
-        ModeMortarButton.Disabled = cd > 0;
-        ModeSmokeButton.Text = cd > 0 ? $"Дымы ({cd}с)" : "Дымы";
-        ModeMortarButton.Text = cd > 0 ? $"Миномет ({cd}с)" : "Миномет";
-        if (cd > 0 && MapControl.ActiveMarkerType is TacticalMarkerType.SmokeStrike or TacticalMarkerType.MortarStrike)
+        var smokeCd = msg.SmokeCooldownSeconds;
+        var mortarCd = msg.MortarCooldownSeconds;
+        ModeSmokeButton.Disabled = smokeCd > 0;
+        ModeMortarButton.Disabled = mortarCd > 0;
+        ModeSmokeButton.Text = smokeCd > 0 ? $"Дымы ({smokeCd}с)" : "Дымы";
+        ModeMortarButton.Text = mortarCd > 0 ? $"Миномет ({mortarCd}с)" : "Миномет";
+        if (smokeCd > 0 && MapControl.ActiveMarkerType == TacticalMarkerType.SmokeStrike)
+            SetMarkerMode(TacticalMarkerType.None);
+        if (mortarCd > 0 && MapControl.ActiveMarkerType == TacticalMarkerType.MortarStrike)
             SetMarkerMode(TacticalMarkerType.None);
 
         TeammateCountLabel.Text = $"Живых союзников: {msg.Teammates.Count}";

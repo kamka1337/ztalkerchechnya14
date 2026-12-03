@@ -9,8 +9,8 @@
   tileBreakIntensity: [0, 10, 30]
   tileBreakRerollReduction: 20
   lightColor: Orange
-  texturePath: /Textures/_Chechnya/Effects/explosion_fire.rsi
-  fireStates: 3
+  texturePath: /Textures/_Chechnya/Effects/empty_fire.rsi
+  fireStates: 1
 
 - type: explosion
   id: ChechnyaMortar
@@ -23,8 +23,23 @@
   tileBreakIntensity: [0, 10, 25]
   tileBreakRerollReduction: 20
   lightColor: Orange
-  texturePath: /Textures/_Chechnya/Effects/explosion_fire.rsi
-  fireStates: 3
+  texturePath: /Textures/_Chechnya/Effects/empty_fire.rsi
+  fireStates: 1
+
+- type: entity
+  id: ChechnyaVOGVisualEffect
+  name: взрыв ВОГ-25
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: Sprite
+    drawdepth: Effects
+    sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
+    state: blast
+  - type: TimedDespawn
+    lifetime: 0.44
 
 - type: entity
   id: ChechnyaMortarVisualEffect
@@ -39,7 +54,7 @@
     sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
     state: blast
   - type: TimedDespawn
-    lifetime: 0.72
+    lifetime: 0.56
 
 - type: entity
   id: BulletShrapnelMortar
@@ -163,8 +178,8 @@
   - type: SmokeOnTrigger
     keysIn:
     - spawn
-    duration: 22
-    spreadAmount: 18
+    duration: 45
+    spreadAmount: 35
   - type: EmitSoundOnTrigger
     keysIn:
     - spawn

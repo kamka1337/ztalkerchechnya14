@@ -29,8 +29,9 @@ namespace Content.Server._Chechnya.TacticalMap;
 public sealed class TacticalMapServerSystem : EntitySystem
 {
     private const double MarkerLifetimeSeconds = 30.0;
-    private const double StrikeCooldownSeconds = 240.0;
-    private const double StrikeMarkerLifetimeSeconds = 12.0;
+    private const double MortarCooldownSeconds = 240.0;
+    private const double SmokeCooldownSeconds = 150.0;
+    private const double StrikeMarkerLifetimeSeconds = 14.0;
     private const float BaseNoStrikeRadius = 15.0f;
 
     [Dependency] private readonly IPlayerManager _playerManager = default!;
@@ -49,7 +50,8 @@ public sealed class TacticalMapServerSystem : EntitySystem
     private static readonly ProtoId<NpcFactionPrototype> FactionBandsUnion = "BandsUnion";
 
     private readonly List<(byte Team, Vector2 Position, TacticalMarkerType Type, TimeSpan ExpiresAt)> _markers = new();
-    private readonly Dictionary<byte, TimeSpan> _strikeCooldowns = new();
+    private readonly Dictionary<byte, TimeSpan> _mortarCooldowns = new();
+    private readonly Dictionary<byte, TimeSpan> _smokeCooldowns = new();
     private readonly List<(TimeSpan SpawnAt, MapId MapId, Vector2 Position, string Prototype)> _pendingShells = new();
 
     public override void Initialize()
@@ -66,7 +68,8 @@ public sealed class TacticalMapServerSystem : EntitySystem
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
         _markers.Clear();
-        _strikeCooldowns.Clear();
+        _mortarCooldowns.Clear();
+        _smokeCooldowns.Clear();
         _pendingShells.Clear();
     }
 
@@ -108,10 +111,15 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
         if (ev.MarkerType is TacticalMarkerType.MortarStrike or TacticalMarkerType.SmokeStrike)
         {
-            if (_strikeCooldowns.TryGetValue(team, out var readyAt) && readyAt > now)
+            var isMortar = ev.MarkerType == TacticalMarkerType.MortarStrike;
+            var cooldowns = isMortar ? _mortarCooldowns : _smokeCooldowns;
+            var cooldownSec = isMortar ? MortarCooldownSeconds : SmokeCooldownSeconds;
+
+            if (cooldowns.TryGetValue(team, out var readyAt) && readyAt > now)
             {
                 var rem = (int) Math.Ceiling((readyAt - now).TotalSeconds);
-                _popup.PopupEntity($"Огневая поддержка перезаряжается ({rem} сек)!", playerUid, playerUid);
+                var kindName = isMortar ? "Миномет" : "Дымовая завеса";
+                _popup.PopupEntity($"{kindName} перезаряжается ({rem} сек)!", playerUid, playerUid);
                 RaiseNetworkEvent(BuildMapData(playerUid), args.SenderSession.Channel);
                 return;
             }
@@ -123,12 +131,11 @@ public sealed class TacticalMapServerSystem : EntitySystem
                 return;
             }
 
-            _strikeCooldowns[team] = now + TimeSpan.FromSeconds(StrikeCooldownSeconds);
+            cooldowns[team] = now + TimeSpan.FromSeconds(cooldownSec);
 
-            var isMortar = ev.MarkerType == TacticalMarkerType.MortarStrike;
             var shellProto = isMortar ? "ChechnyaMortarIncoming" : "ChechnyaSmokeIncoming";
-            var count = 4;
-            var spread = isMortar ? 5.5f : 4.5f;
+            var count = 6;
+            var spread = isMortar ? 9.5f : 9.0f;
             var stagger = isMortar ? 0.75 : 0.5;
 
             for (var i = 0; i < count; i++)
@@ -239,16 +246,21 @@ public sealed class TacticalMapServerSystem : EntitySystem
         var playerTeam = GetPlayerTeam(playerUid);
         var playerPos = _transform.GetWorldPosition(playerUid);
 
-        var strikeCd = 0;
-        if (_strikeCooldowns.TryGetValue(playerTeam, out var readyAt) && readyAt > _timing.CurTime)
-            strikeCd = (int) Math.Ceiling((readyAt - _timing.CurTime).TotalSeconds);
+        var mortarCd = 0;
+        if (_mortarCooldowns.TryGetValue(playerTeam, out var mortarReadyAt) && mortarReadyAt > _timing.CurTime)
+            mortarCd = (int) Math.Ceiling((mortarReadyAt - _timing.CurTime).TotalSeconds);
+
+        var smokeCd = 0;
+        if (_smokeCooldowns.TryGetValue(playerTeam, out var smokeReadyAt) && smokeReadyAt > _timing.CurTime)
+            smokeCd = (int) Math.Ceiling((smokeReadyAt - _timing.CurTime).TotalSeconds);
 
         var response = new TacticalMapDataEvent
         {
             PlayerPosition = playerPos,
             PlayerTeam = playerTeam,
             IsOfficer = HasComp<ChechnyaOfficerComponent>(playerUid),
-            StrikeCooldownSeconds = strikeCd
+            MortarCooldownSeconds = mortarCd,
+            SmokeCooldownSeconds = smokeCd
         };
 
         PruneExpiredMarkers();

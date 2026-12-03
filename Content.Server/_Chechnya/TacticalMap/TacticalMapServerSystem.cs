@@ -115,7 +115,7 @@ public sealed class TacticalMapServerSystem : EntitySystem
     {
         var scorch = Spawn("ChechnyaScorchMortar", coords);
         Spawn("ChechnyaMortarVisualEffect", coords);
-        _explosion.QueueExplosion(coords, "ChechnyaMortar", 130f, 4f, 18f, null, tileBreakScale: 0.5f, maxTileBreak: 4, canCreateVacuum: false);
+        _explosion.QueueExplosion(coords, "ChechnyaMortar", 130f, 4f, 18f, null, tileBreakScale: 0.25f, maxTileBreak: 2, canCreateVacuum: false);
 
         var audioParams = AudioParams.Default
             .WithVolume(8f)
@@ -125,7 +125,7 @@ public sealed class TacticalMapServerSystem : EntitySystem
             .WithVariation(0.15f);
         _audio.PlayPvs(new SoundCollectionSpecifier("Explosion"), scorch, audioParams);
 
-        const int shrapnelCount = 50;
+        const int shrapnelCount = 36;
         for (var i = 0; i < shrapnelCount; i++)
         {
             var angle = _random.NextAngle();

@@ -46,7 +46,7 @@
           scorch2: ""
           scorch3: ""
   - type: TimedDespawn
-    lifetime: 120
+    lifetime: 75
 
 - type: entity
   id: ChechnyaScorchMortar
@@ -68,7 +68,7 @@
           scorch2: ""
           scorch3: ""
   - type: TimedDespawn
-    lifetime: 180
+    lifetime: 90
 
 - type: entity
   id: ChechnyaRGD5VisualEffect

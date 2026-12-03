@@ -4,6 +4,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.Animations;
 using Robust.Client.GameObjects;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Timing;
 using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
 
 namespace Content.Client.Projectiles;
@@ -14,6 +15,10 @@ public sealed class ProjectileSystem : SharedProjectileSystem
     [Dependency] private readonly SpriteSystem _sprite = default!;
     [Dependency] private readonly SharedMapSystem _maps = default!;
     [Dependency] private readonly TurfSystem _turf = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+
+    private TimeSpan _lastSnowPuffTime;
+    private int _snowPuffWindowCount;
 
     public override void Initialize()
     {
@@ -64,7 +69,18 @@ public sealed class ProjectileSystem : SharedProjectileSystem
             _maps.TryGetTileRef(coords.EntityId, grid, coords, out var tileRef) &&
             _turf.GetContentTileDefinition(tileRef).ID.Contains("Snow", StringComparison.OrdinalIgnoreCase))
         {
-            Spawn("ChechnyaSnowPuffEffect", coords);
+            var now = _timing.CurTime;
+            if ((now - _lastSnowPuffTime).TotalSeconds > 0.25)
+            {
+                _lastSnowPuffTime = now;
+                _snowPuffWindowCount = 0;
+            }
+
+            if (_snowPuffWindowCount < 10)
+            {
+                _snowPuffWindowCount++;
+                Spawn("ChechnyaSnowPuffEffect", coords);
+            }
         }
     }
 }

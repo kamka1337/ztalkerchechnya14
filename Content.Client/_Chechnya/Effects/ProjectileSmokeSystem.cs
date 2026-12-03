@@ -31,9 +31,9 @@ public sealed class ProjectileSmokeOverlay : Overlay
 {
     private const float BulletPuffLifetime = 0.13f;
     private const float VogPuffLifetime = 0.30f;
-    private const float BulletStepDist = 0.24f;
-    private const float VogStepDist = 0.20f;
-    private const int MaxPuffs = 400;
+    private const float BulletStepDist = 0.26f;
+    private const float VogStepDist = 0.22f;
+    private const int MaxPuffs = 180;
 
     private readonly IEntityManager _entMan;
     private readonly SharedTransformSystem _transform;
@@ -42,7 +42,9 @@ public sealed class ProjectileSmokeOverlay : Overlay
     private readonly Texture _wispTexture;
 
     private readonly Dictionary<EntityUid, Vector2> _lastPos = new();
-    private readonly List<WakePuff> _puffs = new();
+    private readonly List<WakePuff> _puffs = new(MaxPuffs);
+    private readonly HashSet<EntityUid> _activeProjectiles = new();
+    private readonly List<EntityUid> _staleProjectiles = new();
 
     private struct WakePuff
     {
@@ -90,7 +92,7 @@ public sealed class ProjectileSmokeOverlay : Overlay
             _puffs[i] = puff;
         }
 
-        var active = new HashSet<EntityUid>();
+        _activeProjectiles.Clear();
         var query = _entMan.EntityQueryEnumerator<ProjectileComponent, TransformComponent, PhysicsComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var xform, out var physics, out var meta))
         {
@@ -98,7 +100,7 @@ public sealed class ProjectileSmokeOverlay : Overlay
             if (vel.LengthSquared() < 16f)
                 continue;
 
-            active.Add(uid);
+            _activeProjectiles.Add(uid);
             var mapCoords = _transform.GetMapCoordinates(uid, xform);
             if (!_lastPos.TryGetValue(uid, out var prevPos))
             {
@@ -119,7 +121,7 @@ public sealed class ProjectileSmokeOverlay : Overlay
             var dir = delta / dist;
             var perp = new Vector2(-dir.Y, dir.X);
             var angle = MathF.Atan2(dir.Y, dir.X);
-            var steps = Math.Min(6, (int) (dist / stepDist));
+            var steps = Math.Min(3, (int) (dist / stepDist));
 
             for (var s = 1; s <= steps; s++)
             {
@@ -148,16 +150,16 @@ public sealed class ProjectileSmokeOverlay : Overlay
             _lastPos[uid] = mapCoords.Position;
         }
 
-        if (_lastPos.Count > active.Count)
+        if (_lastPos.Count > _activeProjectiles.Count)
         {
-            var toRemove = new List<EntityUid>();
+            _staleProjectiles.Clear();
             foreach (var key in _lastPos.Keys)
             {
-                if (!active.Contains(key))
-                    toRemove.Add(key);
+                if (!_activeProjectiles.Contains(key))
+                    _staleProjectiles.Add(key);
             }
 
-            foreach (var key in toRemove)
+            foreach (var key in _staleProjectiles)
                 _lastPos.Remove(key);
         }
     }
@@ -169,10 +171,12 @@ public sealed class ProjectileSmokeOverlay : Overlay
 
         var handle = args.WorldHandle;
         var now = (float) _timing.CurTime.TotalSeconds;
+        var bounds = args.WorldBounds.Enlarged(1f);
+        var drewAny = false;
 
         foreach (var puff in _puffs)
         {
-            if (puff.MapId != args.MapId)
+            if (puff.MapId != args.MapId || !bounds.Contains(puff.Position))
                 continue;
 
             var t = (now - puff.CreatedAt) / puff.Lifetime;
@@ -188,8 +192,10 @@ public sealed class ProjectileSmokeOverlay : Overlay
             var trans = Matrix3x2.CreateTranslation(puff.Position);
             handle.SetTransform(rot * trans);
             handle.DrawTextureRect(_wispTexture, new Box2(-size * 0.7f, -size * 0.42f, size * 0.7f, size * 0.42f), col);
+            drewAny = true;
         }
 
-        handle.SetTransform(Matrix3x2.Identity);
+        if (drewAny)
+            handle.SetTransform(Matrix3x2.Identity);
     }
 }

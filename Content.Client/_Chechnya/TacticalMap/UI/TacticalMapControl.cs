@@ -180,9 +180,8 @@ public sealed class TacticalMapControl : Control
                 TacticalMarkerType.MortarStrike => (Color.FromHex("#DC2626"), $"МИНОМЕТ ({marker.RemainingSeconds}с)"),
                 _ => (Color.White, "")
             };
-            handle.DrawCircle(sPos, 9f, mColor, false);
-            handle.DrawCircle(sPos, 5f, mColor);
-            handle.DrawString(_boldFont, sPos + new Vector2(11f, -6f), mLabel, mColor);
+            DrawTacticalMarkerIcon(handle, marker.Type, sPos, mColor);
+            handle.DrawString(_boldFont, sPos + new Vector2(13f, -6f), mLabel, mColor);
         }
 
         // 4. Draw Living Teammates
@@ -209,6 +208,53 @@ public sealed class TacticalMapControl : Control
             handle.DrawCircle(pPos, 4f, Color.White);
 
             handle.DrawString(_boldFont, pPos + new Vector2(10f, -8f), "ВЫ", Color.FromHex("#FBBF24"));
+        }
+    }
+
+    private static void DrawTacticalMarkerIcon(DrawingHandleScreen handle, TacticalMarkerType type, Vector2 pos, Color color)
+    {
+        switch (type)
+        {
+            case TacticalMarkerType.Enemy:
+                // Helmet / hostile crosshair
+                handle.DrawCircle(pos, 8f, color, false);
+                handle.DrawCircle(pos, 3f, color);
+                handle.DrawLine(pos + new Vector2(-11f, 0f), pos + new Vector2(-5f, 0f), color);
+                handle.DrawLine(pos + new Vector2(5f, 0f), pos + new Vector2(11f, 0f), color);
+                handle.DrawLine(pos + new Vector2(0f, -11f), pos + new Vector2(0f, -5f), color);
+                handle.DrawLine(pos + new Vector2(0f, 5f), pos + new Vector2(0f, 11f), color);
+                break;
+
+            case TacticalMarkerType.Attack:
+                // Crossed attack swords / X-strike
+                handle.DrawLine(pos + new Vector2(-8f, -8f), pos + new Vector2(8f, 8f), color);
+                handle.DrawLine(pos + new Vector2(8f, -8f), pos + new Vector2(-8f, 8f), color);
+                handle.DrawLine(pos + new Vector2(-8f, -8f), pos + new Vector2(-3f, -8f), color);
+                handle.DrawLine(pos + new Vector2(-8f, -8f), pos + new Vector2(-8f, -3f), color);
+                handle.DrawLine(pos + new Vector2(8f, -8f), pos + new Vector2(3f, -8f), color);
+                handle.DrawLine(pos + new Vector2(8f, -8f), pos + new Vector2(8f, -3f), color);
+                break;
+
+            case TacticalMarkerType.Move:
+                // Forward movement chevron arrow
+                handle.DrawLine(pos + new Vector2(0f, 9f), pos + new Vector2(0f, -8f), color);
+                handle.DrawLine(pos + new Vector2(0f, -8f), pos + new Vector2(-6f, -2f), color);
+                handle.DrawLine(pos + new Vector2(0f, -8f), pos + new Vector2(6f, -2f), color);
+                handle.DrawCircle(pos + new Vector2(0f, 9f), 2.5f, color);
+                break;
+
+            case TacticalMarkerType.MortarStrike:
+                // Double artillery target ring + full cross
+                handle.DrawCircle(pos, 12f, color, false);
+                handle.DrawCircle(pos, 6f, color, false);
+                handle.DrawCircle(pos, 2.5f, color);
+                handle.DrawLine(pos + new Vector2(-14f, 0f), pos + new Vector2(14f, 0f), color);
+                handle.DrawLine(pos + new Vector2(0f, -14f), pos + new Vector2(0f, 14f), color);
+                break;
+
+            default:
+                handle.DrawCircle(pos, 7f, color);
+                break;
         }
     }
 

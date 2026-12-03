@@ -37,7 +37,14 @@
     drawdepth: FloorObjects
     sprite: _Chechnya/Effects/scorch_vog.rsi
     layers:
-    - state: scorch
+    - state: scorch1
+      map: ["scorch"]
+  - type: RandomSprite
+    available:
+      - scorch:
+          scorch1: ""
+          scorch2: ""
+          scorch3: ""
   - type: TimedDespawn
     lifetime: 120
 
@@ -52,7 +59,14 @@
     drawdepth: FloorObjects
     sprite: _Chechnya/Effects/scorch_mortar.rsi
     layers:
-    - state: scorch
+    - state: scorch1
+      map: ["scorch"]
+  - type: RandomSprite
+    available:
+      - scorch:
+          scorch1: ""
+          scorch2: ""
+          scorch3: ""
   - type: TimedDespawn
     lifetime: 180
 

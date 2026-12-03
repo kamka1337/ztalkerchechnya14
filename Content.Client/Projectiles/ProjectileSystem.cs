@@ -1,7 +1,9 @@
+using Content.Shared.Maps;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.Animations;
 using Robust.Client.GameObjects;
+using Robust.Shared.Map.Components;
 using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
 
 namespace Content.Client.Projectiles;
@@ -10,6 +12,8 @@ public sealed class ProjectileSystem : SharedProjectileSystem
 {
     [Dependency] private readonly AnimationPlayerSystem _player = default!;
     [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private readonly SharedMapSystem _maps = default!;
+    [Dependency] private readonly TurfSystem _turf = default!;
 
     public override void Initialize()
     {
@@ -53,6 +57,14 @@ public sealed class ProjectileSystem : SharedProjectileSystem
             };
 
             _player.Play(ent, anim, "impact-effect");
+        }
+
+        if (ev.Prototype != "MeatBulletImpactEffect" &&
+            TryComp<MapGridComponent>(coords.EntityId, out var grid) &&
+            _maps.TryGetTileRef(coords.EntityId, grid, coords, out var tileRef) &&
+            _turf.GetContentTileDefinition(tileRef).ID.Contains("Snow", StringComparison.OrdinalIgnoreCase))
+        {
+            Spawn("ChechnyaSnowPuffEffect", coords);
         }
     }
 }

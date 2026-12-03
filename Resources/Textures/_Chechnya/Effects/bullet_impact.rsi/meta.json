@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Chechnya14",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "impact_bullet",
+      "delays": [
+        [
+          0.045,
+          0.055,
+          0.065,
+          0.08
+        ]
+      ]
+    }
+  ]
+}

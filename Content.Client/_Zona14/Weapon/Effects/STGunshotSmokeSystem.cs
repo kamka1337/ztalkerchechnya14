@@ -134,17 +134,17 @@ public sealed class STGunshotSmokeSystem : EntitySystem
         var midScale = Vector2.Lerp(startScale, endScale, 0.55f);
 
         var lateral = _random.NextFloat(-effect.LateralDrift, effect.LateralDrift) * scaleMultiplier;
-        var drift = effect.DriftDistance * scaleMultiplier;
+        var drift = effect.DriftDistance * scaleMultiplier * 1.85f;
         var midOffset = new Vector2(drift * 0.62f, lateral * 0.45f);
         var endOffset = new Vector2(drift, lateral);
 
         var baseColor = sprite.Color;
-        var startAlpha = Math.Clamp(effect.StartAlpha * alphaMultiplier, 0f, 1f);
+        var startAlpha = Math.Clamp(effect.StartAlpha * alphaMultiplier * 0.42f, 0f, 1f);
         var startColor = baseColor.WithAlpha(startAlpha);
-        var midColor = baseColor.WithAlpha(startAlpha * 0.78f);
+        var midColor = baseColor.WithAlpha(startAlpha * 0.72f);
         var endColor = baseColor.WithAlpha(0f);
 
-        var lifetime = MathF.Max(0.1f, effect.Lifetime);
+        var lifetime = MathF.Max(0.1f, effect.Lifetime * 1.35f);
         _sprite.SetScale((smokeEnt, sprite), startScale);
         _sprite.SetColor((smokeEnt, sprite), startColor);
 

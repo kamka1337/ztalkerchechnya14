@@ -9,7 +9,7 @@
     layers:
     - shader: unshaded
       map: ["enum.EffectLayers.Unshaded"]
-      sprite: Objects/Weapons/Guns/Projectiles/projectiles_tg.rsi
+      sprite: _Chechnya/Effects/bullet_impact.rsi
       state: impact_bullet
   - type: EffectVisuals
   - type: Tag
@@ -89,3 +89,19 @@
   - type: Tag
     tags:
       - HideContextMenu
+
+- type: entity
+  id: ChechnyaSnowPuffEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.30
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    layers:
+    - sprite: _Chechnya/Effects/snow_puff.rsi
+      state: puff
+  - type: Tag
+    tags:
+    - HideContextMenu

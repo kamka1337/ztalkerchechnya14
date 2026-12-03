@@ -16,15 +16,60 @@
   id: ChechnyaMortar
   damagePerIntensity:
     types:
-      Heat: 6
-      Blunt: 8
-      Piercing: 5
-  tileBreakChance: [0, 0.35, 0.75]
-  tileBreakIntensity: [0, 12, 28]
-  tileBreakRerollReduction: 18
+      Heat: 10
+      Blunt: 12
+      Piercing: 10
+  tileBreakChance: [0, 0.5, 0.9]
+  tileBreakIntensity: [0, 15, 35]
+  tileBreakRerollReduction: 15
   lightColor: Orange
   texturePath: /Textures/_Chechnya/Effects/empty_fire.rsi
   fireStates: 1
+
+- type: entity
+  id: ChechnyaScorchVOG
+  name: след от взрыва
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: Sprite
+    drawdepth: FloorEffects
+    sprite: /Textures/_Chechnya/Effects/scorch_vog.rsi
+    state: scorch
+  - type: TimedDespawn
+    lifetime: 120
+
+- type: entity
+  id: ChechnyaScorchMortar
+  name: воронка от мины
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: Sprite
+    drawdepth: FloorEffects
+    sprite: /Textures/_Chechnya/Effects/scorch_mortar.rsi
+    state: scorch
+  - type: TimedDespawn
+    lifetime: 180
+
+- type: entity
+  id: ChechnyaRGD5VisualEffect
+  name: взрыв РГД-5
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: Sprite
+    drawdepth: Effects
+    sprite: /Textures/_Chechnya/Effects/rgd5_blast.rsi
+    state: blast
+  - type: TimedDespawn
+    lifetime: 0.36
 
 - type: entity
   id: ChechnyaVOGVisualEffect
@@ -38,6 +83,10 @@
     drawdepth: Effects
     sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
     state: blast
+  - type: TriggerOnSpawn
+  - type: SpawnOnTrigger
+    proto: ChechnyaScorchVOG
+    useMapCoords: true
   - type: TimedDespawn
     lifetime: 0.54
 
@@ -53,6 +102,10 @@
     drawdepth: Effects
     sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
     state: blast
+  - type: TriggerOnSpawn
+  - type: SpawnOnTrigger
+    proto: ChechnyaScorchMortar
+    useMapCoords: true
   - type: TimedDespawn
     lifetime: 0.66
 
@@ -70,13 +123,13 @@
     ignoreResistances: true
     damage:
       types:
-        Piercing: 55
-        Slash: 25
+        Piercing: 65
+        Slash: 30
   - type: Reflective
     reflective: None
   - type: TargetLimbsOnly
   - type: TimedDespawn
-    lifetime: 0.48
+    lifetime: 0.50
 
 - type: entity
   id: ChechnyaMortarIncoming
@@ -108,35 +161,34 @@
     noRot: true
     anchored: true
   - type: TriggerOnSpawn
-    keyOut: spawn
+    keyOut: timer
   - type: SpawnOnTrigger
     keysIn:
-    - spawn
+    - timer
     proto: ChechnyaMortarVisualEffect
     useMapCoords: true
   - type: ExplodeOnTrigger
     keysIn:
-    - spawn
+    - timer
   - type: Explosive
     explosionType: ChechnyaMortar
-    maxIntensity: 14
-    intensitySlope: 4
-    totalIntensity: 75
+    maxIntensity: 24
+    intensitySlope: 3
+    totalIntensity: 180
     canCreateVacuum: false
   - type: ProjectileGrenade
-    keysIn:
-    - spawn
+    triggerKey: timer
     fillPrototype: BulletShrapnelMortar
-    capacity: 52
+    capacity: 60
     randomAngle: true
-    minVelocity: 13.0
-    maxVelocity: 19.0
+    minVelocity: 14.0
+    maxVelocity: 22.0
   - type: ContainerContainer
     containers:
       cluster-payload: !type:Container
   - type: EmitSoundOnTrigger
     keysIn:
-    - spawn
+    - timer
     sound:
       collection: Explosion
       params:
@@ -148,7 +200,7 @@
     positional: true
   - type: DeleteOnTrigger
     keysIn:
-    - spawn
+    - timer
 
 - type: entity
   id: ChechnyaSmokeIncoming

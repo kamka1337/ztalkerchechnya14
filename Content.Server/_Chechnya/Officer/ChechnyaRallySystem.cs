@@ -1,4 +1,5 @@
 using Content.Server._Stalker.Chechnya;
+using Content.Server.Chat.Managers;
 using Content.Server.DoAfter;
 using Content.Server.GameTicking;
 using Content.Server.Popups;
@@ -15,6 +16,7 @@ using Robust.Server.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._Chechnya.Officer;
 
@@ -22,15 +24,22 @@ public sealed class ChechnyaRallySystem : EntitySystem
 {
     private const float EnemyBlockRadius = 3.0f;
     private const float DestroyDurationSeconds = 8.0f;
+    private const float ThreatCheckIntervalSeconds = 2.0f;
+    private const float ThreatNotifyCooldownSeconds = 25.0f;
 
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly DoAfterSystem _doAfter = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly ChechnyaTeamSystem _teamSystem = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly IChatManager _chat = default!;
 
     private readonly Dictionary<ChechnyaTeam, int> _rallyCounters = new();
     private readonly Dictionary<NetUserId, NetEntity?> _selectedSpawnRallies = new();
+    private readonly Dictionary<EntityUid, TimeSpan> _lastThreatNotify = new();
+    private readonly Dictionary<EntityUid, bool> _wasThreatened = new();
+    private float _threatCheckAccumulator;
 
     public override void Initialize()
     {
@@ -110,6 +119,8 @@ public sealed class ChechnyaRallySystem : EntitySystem
             return;
 
         var user = args.User;
+        var rallyTeam = ent.Comp.Team;
+        var rallyLabel = ent.Comp.Label;
         args.Verbs.Add(new InteractionVerb
         {
             Text = "Уничтожить ралли (8 сек)",
@@ -128,7 +139,10 @@ public sealed class ChechnyaRallySystem : EntitySystem
                     NeedHand = false,
                 };
 
-                _doAfter.TryStartDoAfter(doAfter);
+                if (_doAfter.TryStartDoAfter(doAfter))
+                {
+                    NotifyTeamOfficers(rallyTeam, $"[Р-159] Внимание: противник уничтожает {rallyLabel}!");
+                }
             }
         });
     }
@@ -140,8 +154,12 @@ public sealed class ChechnyaRallySystem : EntitySystem
 
         args.Handled = true;
         var team = ent.Comp.Team;
+        var label = ent.Comp.Label;
         _popup.PopupEntity("Рация Р-159 уничтожена!", args.User, args.User);
+        _lastThreatNotify.Remove(ent.Owner);
+        _wasThreatened.Remove(ent.Owner);
         QueueDel(ent.Owner);
+        NotifyTeamOfficers(team, $"[Р-159] {label} уничтожен противником!");
         BroadcastRalliesForTeam(team);
     }
 
@@ -164,6 +182,59 @@ public sealed class ChechnyaRallySystem : EntitySystem
     {
         _rallyCounters.Clear();
         _selectedSpawnRallies.Clear();
+        _lastThreatNotify.Clear();
+        _wasThreatened.Clear();
+        _threatCheckAccumulator = 0f;
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _threatCheckAccumulator += frameTime;
+        if (_threatCheckAccumulator < ThreatCheckIntervalSeconds)
+            return;
+
+        _threatCheckAccumulator = 0f;
+        var curTime = _timing.CurTime;
+
+        var query = EntityQueryEnumerator<DeployedRallyPointComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (Deleted(uid))
+                continue;
+
+            var blocked = IsRallyBlockedByEnemy(uid, comp.Team);
+            var wasBlocked = _wasThreatened.GetValueOrDefault(uid);
+            _wasThreatened[uid] = blocked;
+
+            if (!blocked)
+                continue;
+
+            var lastNotify = _lastThreatNotify.GetValueOrDefault(uid);
+            if (!wasBlocked || (curTime - lastNotify).TotalSeconds >= ThreatNotifyCooldownSeconds)
+            {
+                _lastThreatNotify[uid] = curTime;
+                NotifyTeamOfficers(comp.Team, $"[Р-159] Внимание: рядом с {comp.Label} замечен противник (спавн заблокирован)!");
+            }
+        }
+    }
+
+    private void NotifyTeamOfficers(ChechnyaTeam team, string message)
+    {
+        if (team == ChechnyaTeam.None)
+            return;
+
+        foreach (var session in _playerManager.Sessions)
+        {
+            if (_teamSystem.GetPlayerTeam(session.UserId) != team)
+                continue;
+
+            if (session.AttachedEntity is { } ent && HasComp<ChechnyaOfficerComponent>(ent))
+            {
+                _chat.DispatchServerMessage(session, message);
+            }
+        }
     }
 
     public void SetSelectedRallySpawn(NetUserId userId, NetEntity? rallyEntity)

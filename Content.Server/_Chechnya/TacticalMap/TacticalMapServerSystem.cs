@@ -1,6 +1,9 @@
 using System.Numerics;
 using Content.Server._Chechnya.Officer;
 using Content.Server._Stalker.WarZone;
+using Content.Server.Chat.Managers;
+using Content.Server.Popups;
+using Content.Server.Spawners.Components;
 using Content.Shared._Chechnya.Officer;
 using Content.Shared._Chechnya.TacticalMap;
 using Content.Shared._Stalker.Bands;
@@ -15,8 +18,10 @@ using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Chechnya.TacticalMap;
@@ -24,6 +29,9 @@ namespace Content.Server._Chechnya.TacticalMap;
 public sealed class TacticalMapServerSystem : EntitySystem
 {
     private const double MarkerLifetimeSeconds = 30.0;
+    private const double StrikeCooldownSeconds = 240.0;
+    private const double StrikeMarkerLifetimeSeconds = 12.0;
+    private const float BaseNoStrikeRadius = 15.0f;
 
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
@@ -31,6 +39,9 @@ public sealed class TacticalMapServerSystem : EntitySystem
     [Dependency] private readonly SharedActionsSystem _actions = default!;
     [Dependency] private readonly NpcFactionSystem _factions = default!;
     [Dependency] private readonly ChechnyaRallySystem _rallySystem = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly IChatManager _chat = default!;
+    [Dependency] private readonly PopupSystem _popup = default!;
 
     private static readonly EntProtoId ActionOpenTacticalMap = "ActionOpenTacticalMap";
     private static readonly ProtoId<NpcFactionPrototype> FactionDuty = "Duty";
@@ -38,6 +49,8 @@ public sealed class TacticalMapServerSystem : EntitySystem
     private static readonly ProtoId<NpcFactionPrototype> FactionBandsUnion = "BandsUnion";
 
     private readonly List<(byte Team, Vector2 Position, TacticalMarkerType Type, TimeSpan ExpiresAt)> _markers = new();
+    private readonly Dictionary<byte, TimeSpan> _strikeCooldowns = new();
+    private readonly List<(TimeSpan SpawnAt, MapId MapId, Vector2 Position, string Prototype)> _pendingShells = new();
 
     public override void Initialize()
     {
@@ -53,6 +66,27 @@ public sealed class TacticalMapServerSystem : EntitySystem
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
         _markers.Clear();
+        _strikeCooldowns.Clear();
+        _pendingShells.Clear();
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        if (_pendingShells.Count == 0)
+            return;
+
+        var now = _timing.CurTime;
+        for (var i = _pendingShells.Count - 1; i >= 0; i--)
+        {
+            var shell = _pendingShells[i];
+            if (shell.SpawnAt > now)
+                continue;
+
+            _pendingShells.RemoveAt(i);
+            Spawn(shell.Prototype, new MapCoordinates(shell.Position, shell.MapId));
+        }
     }
 
     private void OnPlaceMarker(PlaceTacticalMarkerEvent ev, EntitySessionEventArgs args)
@@ -70,11 +104,86 @@ public sealed class TacticalMapServerSystem : EntitySystem
         if (team == 0)
             return;
 
+        var now = _timing.CurTime;
+
+        if (ev.MarkerType is TacticalMarkerType.MortarStrike or TacticalMarkerType.SmokeStrike)
+        {
+            if (_strikeCooldowns.TryGetValue(team, out var readyAt) && readyAt > now)
+            {
+                var rem = (int) Math.Ceiling((readyAt - now).TotalSeconds);
+                _popup.PopupEntity($"Огневая поддержка перезаряжается ({rem} сек)!", playerUid, playerUid);
+                RaiseNetworkEvent(BuildMapData(playerUid), args.SenderSession.Channel);
+                return;
+            }
+
+            var mapId = _transform.GetMapCoordinates(playerUid).MapId;
+            if (IsNearMainBase(mapId, ev.WorldPosition))
+            {
+                _popup.PopupEntity("Нельзя вызывать обстрел на главную базу!", playerUid, playerUid);
+                return;
+            }
+
+            _strikeCooldowns[team] = now + TimeSpan.FromSeconds(StrikeCooldownSeconds);
+
+            var isMortar = ev.MarkerType == TacticalMarkerType.MortarStrike;
+            var shellProto = isMortar ? "ChechnyaMortarIncoming" : "ChechnyaSmokeIncoming";
+            var count = 4;
+            var spread = isMortar ? 5.5f : 4.5f;
+            var stagger = isMortar ? 0.75 : 0.5;
+
+            for (var i = 0; i < count; i++)
+            {
+                var offset = _random.NextVector2(spread);
+                _pendingShells.Add((now + TimeSpan.FromSeconds(7.0 + i * stagger), mapId, ev.WorldPosition + offset, shellProto));
+            }
+
+            PruneExpiredMarkers();
+            _markers.Add((team, ev.WorldPosition, ev.MarkerType, now + TimeSpan.FromSeconds(StrikeMarkerLifetimeSeconds)));
+
+            var msg = isMortar
+                ? "[ШТАБ] Запрошен минометный обстрел. Прилет через 10 сек!"
+                : "[ШТАБ] Запрошена дымовая завеса. Прилет через 10 сек!";
+            _popup.PopupEntity(msg, playerUid, playerUid);
+            NotifyTeamOfficers(team, msg);
+
+            RaiseNetworkEvent(BuildMapData(playerUid), args.SenderSession.Channel);
+            return;
+        }
+
         PruneExpiredMarkers();
-        _markers.Add((team, ev.WorldPosition, ev.MarkerType, _timing.CurTime + TimeSpan.FromSeconds(MarkerLifetimeSeconds)));
+        _markers.Add((team, ev.WorldPosition, ev.MarkerType, now + TimeSpan.FromSeconds(MarkerLifetimeSeconds)));
 
         var response = BuildMapData(playerUid);
         RaiseNetworkEvent(response, args.SenderSession.Channel);
+    }
+
+    private bool IsNearMainBase(MapId mapId, Vector2 pos)
+    {
+        var radiusSq = BaseNoStrikeRadius * BaseNoStrikeRadius;
+        var spawners = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();
+        while (spawners.MoveNext(out _, out var sp, out var xform))
+        {
+            if (sp.SpawnType != SpawnPointType.LateJoin || xform.MapID != mapId)
+                continue;
+
+            var spPos = _transform.GetWorldPosition(xform);
+            if ((spPos - pos).LengthSquared() <= radiusSq)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void NotifyTeamOfficers(byte team, string message)
+    {
+        foreach (var session in _playerManager.Sessions)
+        {
+            if (session.AttachedEntity is not { } ent || !HasComp<ChechnyaOfficerComponent>(ent))
+                continue;
+
+            if (GetPlayerTeam(ent) == team)
+                _chat.DispatchServerMessage(session, message);
+        }
     }
 
     private void PruneExpiredMarkers()
@@ -130,11 +239,16 @@ public sealed class TacticalMapServerSystem : EntitySystem
         var playerTeam = GetPlayerTeam(playerUid);
         var playerPos = _transform.GetWorldPosition(playerUid);
 
+        var strikeCd = 0;
+        if (_strikeCooldowns.TryGetValue(playerTeam, out var readyAt) && readyAt > _timing.CurTime)
+            strikeCd = (int) Math.Ceiling((readyAt - _timing.CurTime).TotalSeconds);
+
         var response = new TacticalMapDataEvent
         {
             PlayerPosition = playerPos,
             PlayerTeam = playerTeam,
-            IsOfficer = HasComp<ChechnyaOfficerComponent>(playerUid)
+            IsOfficer = HasComp<ChechnyaOfficerComponent>(playerUid),
+            StrikeCooldownSeconds = strikeCd
         };
 
         PruneExpiredMarkers();

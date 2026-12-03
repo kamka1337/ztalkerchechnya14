@@ -25,8 +25,15 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         ModeEnemyButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Enemy);
         ModeAttackButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Attack);
         ModeMoveButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Move);
+        ModeSmokeButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.SmokeStrike);
+        ModeMortarButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.MortarStrike);
 
-        MapControl.OnPlaceMarkerRequested += (pos, type) => OnPlaceMarker?.Invoke(pos, type);
+        MapControl.OnPlaceMarkerRequested += (pos, type) =>
+        {
+            OnPlaceMarker?.Invoke(pos, type);
+            if (type is TacticalMarkerType.MortarStrike or TacticalMarkerType.SmokeStrike)
+                SetMarkerMode(TacticalMarkerType.None);
+        };
     }
 
     private void SetMarkerMode(TacticalMarkerType type)
@@ -36,6 +43,8 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         ModeEnemyButton.Pressed = type == TacticalMarkerType.Enemy;
         ModeAttackButton.Pressed = type == TacticalMarkerType.Attack;
         ModeMoveButton.Pressed = type == TacticalMarkerType.Move;
+        ModeSmokeButton.Pressed = type == TacticalMarkerType.SmokeStrike;
+        ModeMortarButton.Pressed = type == TacticalMarkerType.MortarStrike;
     }
 
     public void UpdateData(TacticalMapDataEvent msg)
@@ -49,6 +58,14 @@ public sealed partial class TacticalMapWindow : DefaultWindow
 
         OfficerMarkerBar.Visible = msg.IsOfficer;
         if (!msg.IsOfficer && MapControl.ActiveMarkerType != TacticalMarkerType.None)
+            SetMarkerMode(TacticalMarkerType.None);
+
+        var cd = msg.StrikeCooldownSeconds;
+        ModeSmokeButton.Disabled = cd > 0;
+        ModeMortarButton.Disabled = cd > 0;
+        ModeSmokeButton.Text = cd > 0 ? $"Дымы ({cd}с)" : "Дымы";
+        ModeMortarButton.Text = cd > 0 ? $"Миномет ({cd}с)" : "Миномет";
+        if (cd > 0 && MapControl.ActiveMarkerType is TacticalMarkerType.SmokeStrike or TacticalMarkerType.MortarStrike)
             SetMarkerMode(TacticalMarkerType.None);
 
         TeammateCountLabel.Text = $"Живых союзников: {msg.Teammates.Count}";

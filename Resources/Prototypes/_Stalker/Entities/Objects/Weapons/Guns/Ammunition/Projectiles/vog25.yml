@@ -15,7 +15,7 @@
   - type: ExplodeOnTrigger
   - type: DetonateAtTarget
   - type: Explosive
-    explosionType: Default
+    explosionType: ChechnyaVOG
     totalIntensity: 35
     intensitySlope: 5
     maxIntensity: 279
@@ -33,7 +33,7 @@
   - type: ExplodeOnTrigger
   - type: DetonateAtTarget
   - type: Explosive
-    explosionType: Default
+    explosionType: ChechnyaVOG
     totalIntensity: 150
     intensitySlope: 5
     maxIntensity: 10

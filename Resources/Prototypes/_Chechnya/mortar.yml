@@ -1,0 +1,179 @@
+- type: explosion
+  id: ChechnyaVOG
+  damagePerIntensity:
+    types:
+      Heat: 5
+      Blunt: 5
+      Piercing: 5
+  tileBreakChance: [0, 0.5, 1]
+  tileBreakIntensity: [0, 10, 30]
+  tileBreakRerollReduction: 20
+  lightColor: Orange
+  texturePath: /Textures/_Chechnya/Effects/explosion_fire.rsi
+  fireStates: 3
+
+- type: explosion
+  id: ChechnyaMortar
+  damagePerIntensity:
+    types:
+      Heat: 4
+      Blunt: 5
+      Piercing: 4
+  tileBreakChance: [0, 0.25, 0.6]
+  tileBreakIntensity: [0, 10, 25]
+  tileBreakRerollReduction: 20
+  lightColor: Orange
+  texturePath: /Textures/_Chechnya/Effects/explosion_fire.rsi
+  fireStates: 3
+
+- type: entity
+  id: ChechnyaMortarVisualEffect
+  name: взрыв минометной мины
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: Sprite
+    drawdepth: Effects
+    sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
+    state: blast
+  - type: TimedDespawn
+    lifetime: 0.72
+
+- type: entity
+  id: BulletShrapnelMortar
+  name: осколок минометной мины
+  categories: [ HideSpawnMenu ]
+  parent: BaseBullet
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    state: smallfrag
+  - type: Projectile
+    deleteOnCollide: true
+    ignoreResistances: true
+    damage:
+      types:
+        Piercing: 45
+        Slash: 20
+  - type: Reflective
+    reflective: None
+  - type: TargetLimbsOnly
+  - type: TimedDespawn
+    lifetime: 0.32
+
+- type: entity
+  id: ChechnyaMortarIncoming
+  name: прилет минометной мины
+  categories: [ HideSpawnMenu, StSkipSpawnTest ]
+  components:
+  - type: TimedDespawn
+    lifetime: 3
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_Stalker/Effects/artillery.ogg
+      params:
+        volume: 4
+        maxDistance: 50
+  - type: SpawnOnDespawn
+    prototype: ChechnyaMortarShellExplosion
+
+- type: entity
+  id: ChechnyaMortarShellExplosion
+  name: разрыв минометной мины
+  categories: [ HideSpawnMenu, StSkipSpawnTest ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: TriggerOnSpawn
+    keyOut: spawn
+  - type: SpawnOnTrigger
+    keysIn:
+    - spawn
+    proto: ChechnyaMortarVisualEffect
+    useMapCoords: true
+  - type: ExplodeOnTrigger
+    keysIn:
+    - spawn
+  - type: Explosive
+    explosionType: ChechnyaMortar
+    maxIntensity: 8
+    intensitySlope: 6
+    totalIntensity: 28
+    canCreateVacuum: false
+  - type: ProjectileGrenade
+    keysIn:
+    - spawn
+    fillPrototype: BulletShrapnelMortar
+    capacity: 42
+    randomAngle: true
+    minVelocity: 11.0
+    maxVelocity: 15.0
+  - type: ContainerContainer
+    containers:
+      cluster-payload: !type:Container
+  - type: EmitSoundOnTrigger
+    keysIn:
+    - spawn
+    sound:
+      collection: Explosion
+      params:
+        volume: 8
+        maxDistance: 55
+        variation: 0.15
+    positional: true
+  - type: DeleteOnTrigger
+    keysIn:
+    - spawn
+
+- type: entity
+  id: ChechnyaSmokeIncoming
+  name: прилет дымовой мины
+  categories: [ HideSpawnMenu, StSkipSpawnTest ]
+  components:
+  - type: TimedDespawn
+    lifetime: 3
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_Stalker/Effects/artillery.ogg
+      params:
+        volume: 2
+        maxDistance: 40
+  - type: SpawnOnDespawn
+    prototype: ChechnyaSmokeBurst
+
+- type: entity
+  id: ChechnyaSmokeBurst
+  name: дымовая завеса
+  categories: [ HideSpawnMenu, StSkipSpawnTest ]
+  components:
+  - type: Transform
+    noRot: true
+    anchored: true
+  - type: TriggerOnSpawn
+    keyOut: spawn
+  - type: SmokeOnTrigger
+    keysIn:
+    - spawn
+    duration: 22
+    spreadAmount: 18
+  - type: EmitSoundOnTrigger
+    keysIn:
+    - spawn
+    sound:
+      collection: ExplosionSmall
+      params:
+        volume: 4
+        maxDistance: 30
+    positional: true
+  - type: DeleteOnTrigger
+    keysIn:
+    - spawn

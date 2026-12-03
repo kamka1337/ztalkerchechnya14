@@ -26,7 +26,9 @@ public enum TacticalMarkerType : byte
     None = 0,
     Enemy = 1,
     Attack = 2,
-    Move = 3
+    Move = 3,
+    MortarStrike = 4,
+    SmokeStrike = 5
 }
 
 [Serializable, NetSerializable]
@@ -63,6 +65,7 @@ public sealed class TacticalMapDataEvent : EntityEventArgs
     public Vector2 PlayerPosition;
     public byte PlayerTeam;
     public bool IsOfficer;
+    public int StrikeCooldownSeconds;
     public List<TacticalTeammateData> Teammates = new();
     public List<TacticalPointData> Points = new();
     public List<TacticalMarkerData> Markers = new();

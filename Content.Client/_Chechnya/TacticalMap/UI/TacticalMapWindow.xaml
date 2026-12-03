@@ -10,10 +10,12 @@
                 <Label Name="PointStatusLabel" Text="Точки: A [-] | B [-] | C [-]" Margin="4 0 12 0" />
             </BoxContainer>
             <BoxContainer Name="OfficerMarkerBar" Orientation="Horizontal" Visible="False" VerticalAlignment="Center" Margin="0 0 12 0">
-                <Button Name="ModePanButton" Text="Обзор" MinWidth="60" Margin="0 0 4 0" ToggleMode="True" Pressed="True" />
-                <Button Name="ModeEnemyButton" Text="Враг (каска)" MinWidth="95" Margin="0 0 4 0" ToggleMode="True" />
-                <Button Name="ModeAttackButton" Text="Атака" MinWidth="65" Margin="0 0 4 0" ToggleMode="True" />
-                <Button Name="ModeMoveButton" Text="Двигаться" MinWidth="85" ToggleMode="True" />
+                <Button Name="ModePanButton" Text="Обзор" MinWidth="55" Margin="0 0 4 0" ToggleMode="True" Pressed="True" />
+                <Button Name="ModeEnemyButton" Text="Враг" MinWidth="55" Margin="0 0 4 0" ToggleMode="True" />
+                <Button Name="ModeAttackButton" Text="Атака" MinWidth="60" Margin="0 0 4 0" ToggleMode="True" />
+                <Button Name="ModeMoveButton" Text="Сюда" MinWidth="55" Margin="0 0 4 0" ToggleMode="True" />
+                <Button Name="ModeSmokeButton" Text="Дымы" MinWidth="65" Margin="0 0 4 0" ToggleMode="True" />
+                <Button Name="ModeMortarButton" Text="Миномет" MinWidth="80" ToggleMode="True" />
             </BoxContainer>
             <BoxContainer Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Name="ZoomInButton" Text="+" MinWidth="32" Margin="0 0 4 0" />

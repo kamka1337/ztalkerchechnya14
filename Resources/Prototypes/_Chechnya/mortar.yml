@@ -16,12 +16,12 @@
   id: ChechnyaMortar
   damagePerIntensity:
     types:
-      Heat: 4
-      Blunt: 5
-      Piercing: 4
-  tileBreakChance: [0, 0.25, 0.6]
-  tileBreakIntensity: [0, 10, 25]
-  tileBreakRerollReduction: 20
+      Heat: 6
+      Blunt: 8
+      Piercing: 5
+  tileBreakChance: [0, 0.35, 0.75]
+  tileBreakIntensity: [0, 12, 28]
+  tileBreakRerollReduction: 18
   lightColor: Orange
   texturePath: /Textures/_Chechnya/Effects/empty_fire.rsi
   fireStates: 1
@@ -39,7 +39,7 @@
     sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
     state: blast
   - type: TimedDespawn
-    lifetime: 0.44
+    lifetime: 0.54
 
 - type: entity
   id: ChechnyaMortarVisualEffect
@@ -54,7 +54,7 @@
     sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
     state: blast
   - type: TimedDespawn
-    lifetime: 0.56
+    lifetime: 0.66
 
 - type: entity
   id: BulletShrapnelMortar
@@ -70,13 +70,13 @@
     ignoreResistances: true
     damage:
       types:
-        Piercing: 45
-        Slash: 20
+        Piercing: 55
+        Slash: 25
   - type: Reflective
     reflective: None
   - type: TargetLimbsOnly
   - type: TimedDespawn
-    lifetime: 0.32
+    lifetime: 0.48
 
 - type: entity
   id: ChechnyaMortarIncoming
@@ -92,8 +92,10 @@
     sound:
       path: /Audio/_Stalker/Effects/artillery.ogg
       params:
-        volume: 4
-        maxDistance: 50
+        volume: 2
+        referenceDistance: 6
+        rolloffFactor: 1.2
+        maxDistance: 600
   - type: SpawnOnDespawn
     prototype: ChechnyaMortarShellExplosion
 
@@ -117,18 +119,18 @@
     - spawn
   - type: Explosive
     explosionType: ChechnyaMortar
-    maxIntensity: 8
-    intensitySlope: 6
-    totalIntensity: 28
+    maxIntensity: 14
+    intensitySlope: 4
+    totalIntensity: 75
     canCreateVacuum: false
   - type: ProjectileGrenade
     keysIn:
     - spawn
     fillPrototype: BulletShrapnelMortar
-    capacity: 42
+    capacity: 52
     randomAngle: true
-    minVelocity: 11.0
-    maxVelocity: 15.0
+    minVelocity: 13.0
+    maxVelocity: 19.0
   - type: ContainerContainer
     containers:
       cluster-payload: !type:Container
@@ -139,7 +141,9 @@
       collection: Explosion
       params:
         volume: 8
-        maxDistance: 55
+        referenceDistance: 8
+        rolloffFactor: 1.2
+        maxDistance: 250
         variation: 0.15
     positional: true
   - type: DeleteOnTrigger
@@ -160,8 +164,10 @@
     sound:
       path: /Audio/_Stalker/Effects/artillery.ogg
       params:
-        volume: 2
-        maxDistance: 40
+        volume: -2
+        referenceDistance: 6
+        rolloffFactor: 1.3
+        maxDistance: 600
   - type: SpawnOnDespawn
     prototype: ChechnyaSmokeBurst
 

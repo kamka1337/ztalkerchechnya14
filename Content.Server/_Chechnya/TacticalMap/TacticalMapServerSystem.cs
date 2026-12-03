@@ -31,7 +31,7 @@ public sealed class TacticalMapServerSystem : EntitySystem
     private const double MarkerLifetimeSeconds = 30.0;
     private const double MortarCooldownSeconds = 240.0;
     private const double SmokeCooldownSeconds = 150.0;
-    private const double StrikeMarkerLifetimeSeconds = 14.0;
+    private const double StrikeMarkerLifetimeSeconds = 55.0;
     private const float BaseNoStrikeRadius = 15.0f;
 
     [Dependency] private readonly IPlayerManager _playerManager = default!;
@@ -134,22 +134,24 @@ public sealed class TacticalMapServerSystem : EntitySystem
             cooldowns[team] = now + TimeSpan.FromSeconds(cooldownSec);
 
             var shellProto = isMortar ? "ChechnyaMortarIncoming" : "ChechnyaSmokeIncoming";
-            var count = 6;
-            var spread = isMortar ? 9.5f : 9.0f;
-            var stagger = isMortar ? 0.75 : 0.5;
+            var count = isMortar ? 16 : 12;
+            var spread = isMortar ? 10.0f : 9.5f;
+            var stagger = 45.0 / Math.Max(1, count - 1);
 
             for (var i = 0; i < count; i++)
             {
                 var offset = _random.NextVector2(spread);
-                _pendingShells.Add((now + TimeSpan.FromSeconds(7.0 + i * stagger), mapId, ev.WorldPosition + offset, shellProto));
+                var jitter = i == 0 ? 0.0 : _random.NextFloat(-0.5f, 0.5f);
+                var delay = Math.Max(7.0, 7.0 + i * stagger + jitter);
+                _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, ev.WorldPosition + offset, shellProto));
             }
 
             PruneExpiredMarkers();
             _markers.Add((team, ev.WorldPosition, ev.MarkerType, now + TimeSpan.FromSeconds(StrikeMarkerLifetimeSeconds)));
 
             var msg = isMortar
-                ? "[ШТАБ] Запрошен минометный обстрел. Прилет через 10 сек!"
-                : "[ШТАБ] Запрошена дымовая завеса. Прилет через 10 сек!";
+                ? "[ШТАБ] Запрошен минометный обстрел (45 сек). Первый прилет через 10 сек!"
+                : "[ШТАБ] Запрошена дымовая завеса (45 сек). Первый прилет через 10 сек!";
             _popup.PopupEntity(msg, playerUid, playerUid);
             NotifyTeamOfficers(team, msg);
 

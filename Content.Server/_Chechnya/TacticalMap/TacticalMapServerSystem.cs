@@ -2,8 +2,10 @@ using System.Numerics;
 using Content.Server._Chechnya.Officer;
 using Content.Server._Stalker.WarZone;
 using Content.Server.Chat.Managers;
+using Content.Server.Explosion.EntitySystems;
 using Content.Server.Popups;
 using Content.Server.Spawners.Components;
+using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Chechnya.Officer;
 using Content.Shared._Chechnya.TacticalMap;
 using Content.Shared._Stalker.Bands;
@@ -18,6 +20,8 @@ using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -43,16 +47,26 @@ public sealed class TacticalMapServerSystem : EntitySystem
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly IChatManager _chat = default!;
     [Dependency] private readonly PopupSystem _popup = default!;
+    [Dependency] private readonly ExplosionSystem _explosion = default!;
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
+    [Dependency] private readonly GunSystem _gun = default!;
 
     private static readonly EntProtoId ActionOpenTacticalMap = "ActionOpenTacticalMap";
     private static readonly ProtoId<NpcFactionPrototype> FactionDuty = "Duty";
     private static readonly ProtoId<NpcFactionPrototype> FactionFreedom = "Freedom";
     private static readonly ProtoId<NpcFactionPrototype> FactionBandsUnion = "BandsUnion";
 
+    private enum PendingShellAction : byte
+    {
+        SmokeWhistle = 0,
+        MortarWhistle = 1,
+        MortarImpact = 2
+    }
+
     private readonly List<(byte Team, Vector2 Position, TacticalMarkerType Type, TimeSpan ExpiresAt)> _markers = new();
     private readonly Dictionary<byte, TimeSpan> _mortarCooldowns = new();
     private readonly Dictionary<byte, TimeSpan> _smokeCooldowns = new();
-    private readonly List<(TimeSpan SpawnAt, MapId MapId, Vector2 Position, string Prototype)> _pendingShells = new();
+    private readonly List<(TimeSpan SpawnAt, MapId MapId, Vector2 Position, PendingShellAction Action)> _pendingShells = new();
 
     public override void Initialize()
     {
@@ -88,7 +102,44 @@ public sealed class TacticalMapServerSystem : EntitySystem
                 continue;
 
             _pendingShells.RemoveAt(i);
-            Spawn(shell.Prototype, new MapCoordinates(shell.Position, shell.MapId));
+            var coords = new MapCoordinates(shell.Position, shell.MapId);
+            switch (shell.Action)
+            {
+                case PendingShellAction.SmokeWhistle:
+                    Spawn("ChechnyaSmokeIncoming", coords);
+                    break;
+                case PendingShellAction.MortarWhistle:
+                    Spawn("ChechnyaMortarWhistle", coords);
+                    break;
+                case PendingShellAction.MortarImpact:
+                    DetonateMortarShell(coords);
+                    break;
+            }
+        }
+    }
+
+    private void DetonateMortarShell(MapCoordinates coords)
+    {
+        var scorch = Spawn("ChechnyaScorchMortar", coords);
+        Spawn("ChechnyaMortarVisualEffect", coords);
+        _explosion.QueueExplosion(coords, "ChechnyaMortar", 180f, 3f, 24f, null, canCreateVacuum: false);
+
+        var audioParams = AudioParams.Default
+            .WithVolume(8f)
+            .WithReferenceDistance(8f)
+            .WithRolloffFactor(1.2f)
+            .WithMaxDistance(250f)
+            .WithVariation(0.15f);
+        _audio.PlayPvs(new SoundCollectionSpecifier("Explosion"), scorch, audioParams);
+
+        const int shrapnelCount = 50;
+        for (var i = 0; i < shrapnelCount; i++)
+        {
+            var angle = _random.NextAngle();
+            var dir = angle.ToVec().Normalized();
+            var vel = _random.NextVector2(14f, 22f);
+            var frag = Spawn("BulletShrapnelMortar", coords);
+            _gun.ShootProjectile(frag, dir, vel, null);
         }
     }
 
@@ -133,7 +184,6 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
             cooldowns[team] = now + TimeSpan.FromSeconds(cooldownSec);
 
-            var shellProto = isMortar ? "ChechnyaMortarIncoming" : "ChechnyaSmokeIncoming";
             var count = isMortar ? 16 : 12;
             var spread = isMortar ? 10.0f : 9.5f;
             var stagger = 45.0 / Math.Max(1, count - 1);
@@ -143,7 +193,16 @@ public sealed class TacticalMapServerSystem : EntitySystem
                 var offset = _random.NextVector2(spread);
                 var jitter = i == 0 ? 0.0 : _random.NextFloat(-0.5f, 0.5f);
                 var delay = Math.Max(7.0, 7.0 + i * stagger + jitter);
-                _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, ev.WorldPosition + offset, shellProto));
+                var pos = ev.WorldPosition + offset;
+                if (isMortar)
+                {
+                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, pos, PendingShellAction.MortarWhistle));
+                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay + 3.0), mapId, pos, PendingShellAction.MortarImpact));
+                }
+                else
+                {
+                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, pos, PendingShellAction.SmokeWhistle));
+                }
             }
 
             PruneExpiredMarkers();

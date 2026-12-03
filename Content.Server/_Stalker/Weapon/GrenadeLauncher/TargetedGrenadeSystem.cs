@@ -33,7 +33,7 @@ public sealed class TargetedGrenadeSystem : EntitySystem
                 continue;
 
             comp.RemainingTime = -1f;
-            _trigger.Trigger(uid, comp.User);
+            _trigger.Trigger(uid, comp.User, "trigger");
 
             if (!TerminatingOrDeleted(uid))
                 QueueDel(uid);

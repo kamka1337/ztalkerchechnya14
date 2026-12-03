@@ -13,9 +13,23 @@
       types:
         Piercing: 279
   - type: ExplodeOnTrigger
+    keysIn:
+    - trigger
   - type: SpawnOnTrigger
+    keysIn:
+    - trigger
     proto: ChechnyaVOGVisualEffect
     useMapCoords: true
+  - type: ProjectileGrenade
+    triggerKey: trigger
+    fillPrototype: BulletShrapnelVOG
+    capacity: 18
+    randomAngle: false
+    minVelocity: 9.0
+    maxVelocity: 11.0
+  - type: ContainerContainer
+    containers:
+      cluster-payload: !type:Container
   - type: DetonateAtTarget
   - type: Explosive
     explosionType: ChechnyaVOG
@@ -34,7 +48,11 @@
     layers:
       - state: grenade
   - type: ExplodeOnTrigger
+    keysIn:
+    - trigger
   - type: SpawnOnTrigger
+    keysIn:
+    - trigger
     proto: ChechnyaVOGVisualEffect
     useMapCoords: true
   - type: DetonateAtTarget

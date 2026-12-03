@@ -33,11 +33,11 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: Sprite
     drawdepth: FloorEffects
     sprite: /Textures/_Chechnya/Effects/scorch_vog.rsi
-    state: scorch
+    layers:
+    - state: scorch
   - type: TimedDespawn
     lifetime: 120
 
@@ -48,11 +48,11 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: Sprite
     drawdepth: FloorEffects
     sprite: /Textures/_Chechnya/Effects/scorch_mortar.rsi
-    state: scorch
+    layers:
+    - state: scorch
   - type: TimedDespawn
     lifetime: 180
 
@@ -63,11 +63,13 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: Sprite
     drawdepth: Effects
-    sprite: /Textures/_Chechnya/Effects/rgd5_blast.rsi
-    state: blast
+    noRot: true
+    layers:
+    - shader: unshaded
+      sprite: /Textures/_Chechnya/Effects/rgd5_blast.rsi
+      state: blast
   - type: TimedDespawn
     lifetime: 0.36
 
@@ -78,11 +80,13 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: Sprite
     drawdepth: Effects
-    sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
-    state: blast
+    noRot: true
+    layers:
+    - shader: unshaded
+      sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
+      state: blast
   - type: TriggerOnSpawn
   - type: SpawnOnTrigger
     proto: ChechnyaScorchVOG
@@ -97,17 +101,37 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: Sprite
     drawdepth: Effects
-    sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
-    state: blast
-  - type: TriggerOnSpawn
-  - type: SpawnOnTrigger
-    proto: ChechnyaScorchMortar
-    useMapCoords: true
+    noRot: true
+    layers:
+    - shader: unshaded
+      sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
+      state: blast
   - type: TimedDespawn
     lifetime: 0.66
+
+- type: entity
+  id: BulletShrapnelVOG
+  name: осколок ВОГ-25
+  categories: [ HideSpawnMenu ]
+  parent: BaseBullet
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    state: smallfrag
+  - type: Projectile
+    deleteOnCollide: true
+    ignoreResistances: true
+    damage:
+      types:
+        Piercing: 30
+        Slash: 12
+  - type: Reflective
+    reflective: None
+  - type: TargetLimbsOnly
+  - type: TimedDespawn
+    lifetime: 0.16
 
 - type: entity
   id: BulletShrapnelMortar
@@ -132,15 +156,14 @@
     lifetime: 0.50
 
 - type: entity
-  id: ChechnyaMortarIncoming
+  id: ChechnyaMortarWhistle
   name: прилет минометной мины
   categories: [ HideSpawnMenu, StSkipSpawnTest ]
   components:
   - type: TimedDespawn
-    lifetime: 3
+    lifetime: 3.1
   - type: Transform
     noRot: true
-    anchored: true
   - type: EmitSoundOnSpawn
     sound:
       path: /Audio/_Stalker/Effects/artillery.ogg
@@ -149,58 +172,6 @@
         referenceDistance: 6
         rolloffFactor: 1.2
         maxDistance: 600
-  - type: SpawnOnDespawn
-    prototype: ChechnyaMortarShellExplosion
-
-- type: entity
-  id: ChechnyaMortarShellExplosion
-  name: разрыв минометной мины
-  categories: [ HideSpawnMenu, StSkipSpawnTest ]
-  components:
-  - type: Transform
-    noRot: true
-    anchored: true
-  - type: TriggerOnSpawn
-    keyOut: timer
-  - type: SpawnOnTrigger
-    keysIn:
-    - timer
-    proto: ChechnyaMortarVisualEffect
-    useMapCoords: true
-  - type: ExplodeOnTrigger
-    keysIn:
-    - timer
-  - type: Explosive
-    explosionType: ChechnyaMortar
-    maxIntensity: 24
-    intensitySlope: 3
-    totalIntensity: 180
-    canCreateVacuum: false
-  - type: ProjectileGrenade
-    triggerKey: timer
-    fillPrototype: BulletShrapnelMortar
-    capacity: 60
-    randomAngle: true
-    minVelocity: 14.0
-    maxVelocity: 22.0
-  - type: ContainerContainer
-    containers:
-      cluster-payload: !type:Container
-  - type: EmitSoundOnTrigger
-    keysIn:
-    - timer
-    sound:
-      collection: Explosion
-      params:
-        volume: 8
-        referenceDistance: 8
-        rolloffFactor: 1.2
-        maxDistance: 250
-        variation: 0.15
-    positional: true
-  - type: DeleteOnTrigger
-    keysIn:
-    - timer
 
 - type: entity
   id: ChechnyaSmokeIncoming
@@ -211,7 +182,6 @@
     lifetime: 3
   - type: Transform
     noRot: true
-    anchored: true
   - type: EmitSoundOnSpawn
     sound:
       path: /Audio/_Stalker/Effects/artillery.ogg
@@ -230,7 +200,6 @@
   components:
   - type: Transform
     noRot: true
-    anchored: true
   - type: TriggerOnSpawn
     keyOut: spawn
   - type: SmokeOnTrigger

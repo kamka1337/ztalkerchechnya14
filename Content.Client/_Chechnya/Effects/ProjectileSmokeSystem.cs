@@ -1,9 +1,11 @@
 using System.Numerics;
 using Content.Shared.Projectiles;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Chechnya.Effects;
@@ -27,26 +29,32 @@ public sealed class ProjectileSmokeSystem : EntitySystem
 
 public sealed class ProjectileSmokeOverlay : Overlay
 {
-    private const float BulletTrailLifetime = 0.28f;
-    private const float VogTrailLifetime = 0.65f;
-    private const float MinSampleDistanceSq = 0.25f * 0.25f;
-    private const int MaxTrailSegments = 350;
+    private const float BulletPuffLifetime = 0.13f;
+    private const float VogPuffLifetime = 0.30f;
+    private const float BulletStepDist = 0.24f;
+    private const float VogStepDist = 0.20f;
+    private const int MaxPuffs = 400;
 
     private readonly IEntityManager _entMan;
     private readonly SharedTransformSystem _transform;
     private readonly IGameTiming _timing;
+    private readonly IRobustRandom _random;
+    private readonly Texture _wispTexture;
 
     private readonly Dictionary<EntityUid, Vector2> _lastPos = new();
-    private readonly List<TrailSegment> _segments = new();
+    private readonly List<WakePuff> _puffs = new();
 
-    private struct TrailSegment
+    private struct WakePuff
     {
         public MapId MapId;
-        public Vector2 Start;
-        public Vector2 End;
+        public Vector2 Position;
+        public Vector2 Drift;
+        public float Angle;
         public float CreatedAt;
         public float Lifetime;
-        public bool IsVog;
+        public float StartSize;
+        public float EndSize;
+        public float BaseAlpha;
     }
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowFOV;
@@ -56,6 +64,9 @@ public sealed class ProjectileSmokeOverlay : Overlay
         _entMan = entMan;
         _transform = entMan.System<SharedTransformSystem>();
         _timing = IoCManager.Resolve<IGameTiming>();
+        _random = IoCManager.Resolve<IRobustRandom>();
+        var cache = IoCManager.Resolve<IResourceCache>();
+        _wispTexture = cache.GetResource<TextureResource>("/Textures/_Chechnya/Effects/air_wisp.png").Texture;
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -63,18 +74,28 @@ public sealed class ProjectileSmokeOverlay : Overlay
         base.FrameUpdate(args);
 
         var now = (float) _timing.CurTime.TotalSeconds;
+        var dt = args.DeltaSeconds;
 
-        for (var i = _segments.Count - 1; i >= 0; i--)
+        for (var i = _puffs.Count - 1; i >= 0; i--)
         {
-            if (now - _segments[i].CreatedAt >= _segments[i].Lifetime)
-                _segments.RemoveAt(i);
+            var puff = _puffs[i];
+            if (now - puff.CreatedAt >= puff.Lifetime)
+            {
+                _puffs.RemoveAt(i);
+                continue;
+            }
+
+            puff.Position += puff.Drift * dt;
+            puff.Drift *= MathF.Max(0f, 1f - dt * 5f);
+            _puffs[i] = puff;
         }
 
         var active = new HashSet<EntityUid>();
         var query = _entMan.EntityQueryEnumerator<ProjectileComponent, TransformComponent, PhysicsComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var xform, out var physics, out var meta))
         {
-            if (physics.LinearVelocity.LengthSquared() < 16f)
+            var vel = physics.LinearVelocity;
+            if (vel.LengthSquared() < 16f)
                 continue;
 
             active.Add(uid);
@@ -85,26 +106,46 @@ public sealed class ProjectileSmokeOverlay : Overlay
                 continue;
             }
 
-            if ((mapCoords.Position - prevPos).LengthSquared() < MinSampleDistanceSq)
-                continue;
-
-            _lastPos[uid] = mapCoords.Position;
+            var delta = mapCoords.Position - prevPos;
+            var dist = delta.Length();
             var protoId = meta.EntityPrototype?.ID ?? string.Empty;
             var isVog = protoId.Contains("VOG", StringComparison.OrdinalIgnoreCase) ||
                         protoId.Contains("VDG", StringComparison.OrdinalIgnoreCase);
 
-            if (_segments.Count >= MaxTrailSegments)
-                _segments.RemoveAt(0);
+            var stepDist = isVog ? VogStepDist : BulletStepDist;
+            if (dist < stepDist)
+                continue;
 
-            _segments.Add(new TrailSegment
+            var dir = delta / dist;
+            var perp = new Vector2(-dir.Y, dir.X);
+            var angle = MathF.Atan2(dir.Y, dir.X);
+            var steps = Math.Min(6, (int) (dist / stepDist));
+
+            for (var s = 1; s <= steps; s++)
             {
-                MapId = mapCoords.MapId,
-                Start = prevPos,
-                End = mapCoords.Position,
-                CreatedAt = now,
-                Lifetime = isVog ? VogTrailLifetime : BulletTrailLifetime,
-                IsVog = isVog
-            });
+                if (_puffs.Count >= MaxPuffs)
+                    _puffs.RemoveAt(0);
+
+                var frac = s / (float) steps;
+                var pos = prevPos + delta * frac;
+                var forwardSpd = isVog ? 0.9f : 1.5f;
+                var sideJitter = _random.NextFloat(-0.35f, 0.35f);
+
+                _puffs.Add(new WakePuff
+                {
+                    MapId = mapCoords.MapId,
+                    Position = pos,
+                    Drift = dir * forwardSpd + perp * sideJitter,
+                    Angle = angle + _random.NextFloat(-0.25f, 0.25f),
+                    CreatedAt = now,
+                    Lifetime = isVog ? VogPuffLifetime : BulletPuffLifetime,
+                    StartSize = isVog ? 0.14f : 0.06f,
+                    EndSize = isVog ? 0.46f : 0.22f,
+                    BaseAlpha = isVog ? 0.22f : 0.085f
+                });
+            }
+
+            _lastPos[uid] = mapCoords.Position;
         }
 
         if (_lastPos.Count > active.Count)
@@ -123,33 +164,32 @@ public sealed class ProjectileSmokeOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (_segments.Count == 0)
+        if (_puffs.Count == 0)
             return;
 
         var handle = args.WorldHandle;
         var now = (float) _timing.CurTime.TotalSeconds;
 
-        foreach (var seg in _segments)
+        foreach (var puff in _puffs)
         {
-            if (seg.MapId != args.MapId)
+            if (puff.MapId != args.MapId)
                 continue;
 
-            var t = (now - seg.CreatedAt) / seg.Lifetime;
+            var t = (now - puff.CreatedAt) / puff.Lifetime;
             if (t >= 1f || t < 0f)
                 continue;
 
-            var alpha = (1f - t) * (seg.IsVog ? 0.36f : 0.16f);
-            var col = seg.IsVog
-                ? new Color(0.88f, 0.90f, 0.92f, alpha)
-                : new Color(0.82f, 0.84f, 0.86f, alpha);
+            var ease = 1f - (1f - t) * (1f - t);
+            var size = MathHelper.Lerp(puff.StartSize, puff.EndSize, ease);
+            var alpha = puff.BaseAlpha * (1f - t) * (1f - t * 0.5f);
+            var col = new Color(0.90f, 0.93f, 0.96f, alpha);
 
-            handle.DrawLine(seg.Start, seg.End, col);
-
-            if (seg.IsVog)
-            {
-                var mid = (seg.Start + seg.End) * 0.5f;
-                handle.DrawCircle(mid, 0.09f + t * 0.14f, col.WithAlpha(alpha * 0.45f));
-            }
+            var rot = Matrix3x2.CreateRotation(puff.Angle);
+            var trans = Matrix3x2.CreateTranslation(puff.Position);
+            handle.SetTransform(rot * trans);
+            handle.DrawTextureRect(_wispTexture, new Box2(-size * 0.7f, -size * 0.42f, size * 0.7f, size * 0.42f), col);
         }
+
+        handle.SetTransform(Matrix3x2.Identity);
     }
 }

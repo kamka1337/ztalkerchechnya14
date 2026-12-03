@@ -71,7 +71,7 @@
       sprite: _Chechnya/Effects/rgd5_blast.rsi
       state: blast
   - type: TimedDespawn
-    lifetime: 0.36
+    lifetime: 0.35
 
 - type: entity
   id: ChechnyaVOGVisualEffect
@@ -95,7 +95,7 @@
     proto: ChechnyaScorchVOG
     useMapCoords: true
   - type: TimedDespawn
-    lifetime: 0.54
+    lifetime: 0.51
 
 - type: entity
   id: ChechnyaMortarVisualEffect
@@ -112,7 +112,7 @@
       sprite: _Chechnya/Effects/mortar_blast.rsi
       state: blast
   - type: TimedDespawn
-    lifetime: 0.66
+    lifetime: 0.62
 
 - type: entity
   id: BulletShrapnelVOG

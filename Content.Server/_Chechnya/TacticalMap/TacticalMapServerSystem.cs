@@ -122,7 +122,7 @@ public sealed class TacticalMapServerSystem : EntitySystem
     {
         var scorch = Spawn("ChechnyaScorchMortar", coords);
         Spawn("ChechnyaMortarVisualEffect", coords);
-        _explosion.QueueExplosion(coords, "ChechnyaMortar", 180f, 3f, 24f, null, canCreateVacuum: false);
+        _explosion.QueueExplosion(coords, "ChechnyaMortar", 130f, 4f, 18f, null, tileBreakScale: 0.5f, maxTileBreak: 4, canCreateVacuum: false);
 
         var audioParams = AudioParams.Default
             .WithVolume(8f)
@@ -184,8 +184,8 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
             cooldowns[team] = now + TimeSpan.FromSeconds(cooldownSec);
 
-            var count = isMortar ? 16 : 12;
-            var spread = isMortar ? 10.0f : 9.5f;
+            var count = isMortar ? 16 : 6;
+            var spread = isMortar ? 10.0f : 8.5f;
             var stagger = 45.0 / Math.Max(1, count - 1);
 
             for (var i = 0; i < count; i++)

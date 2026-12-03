@@ -34,8 +34,8 @@
   - type: Transform
     noRot: true
   - type: Sprite
-    drawdepth: FloorEffects
-    sprite: /Textures/_Chechnya/Effects/scorch_vog.rsi
+    drawdepth: FloorObjects
+    sprite: _Chechnya/Effects/scorch_vog.rsi
     layers:
     - state: scorch
   - type: TimedDespawn
@@ -49,8 +49,8 @@
   - type: Transform
     noRot: true
   - type: Sprite
-    drawdepth: FloorEffects
-    sprite: /Textures/_Chechnya/Effects/scorch_mortar.rsi
+    drawdepth: FloorObjects
+    sprite: _Chechnya/Effects/scorch_mortar.rsi
     layers:
     - state: scorch
   - type: TimedDespawn
@@ -68,7 +68,7 @@
     noRot: true
     layers:
     - shader: unshaded
-      sprite: /Textures/_Chechnya/Effects/rgd5_blast.rsi
+      sprite: _Chechnya/Effects/rgd5_blast.rsi
       state: blast
   - type: TimedDespawn
     lifetime: 0.36
@@ -85,10 +85,13 @@
     noRot: true
     layers:
     - shader: unshaded
-      sprite: /Textures/_Chechnya/Effects/vog_blast.rsi
+      sprite: _Chechnya/Effects/vog_blast.rsi
       state: blast
   - type: TriggerOnSpawn
+    keyOut: trigger
   - type: SpawnOnTrigger
+    keysIn:
+    - trigger
     proto: ChechnyaScorchVOG
     useMapCoords: true
   - type: TimedDespawn
@@ -106,7 +109,7 @@
     noRot: true
     layers:
     - shader: unshaded
-      sprite: /Textures/_Chechnya/Effects/mortar_blast.rsi
+      sprite: _Chechnya/Effects/mortar_blast.rsi
       state: blast
   - type: TimedDespawn
     lifetime: 0.66

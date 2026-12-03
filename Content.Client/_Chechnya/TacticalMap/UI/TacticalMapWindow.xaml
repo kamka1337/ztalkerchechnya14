@@ -14,7 +14,6 @@
                 <Button Name="ModeEnemyButton" Text="Враг" MinWidth="55" Margin="0 0 4 0" ToggleMode="True" />
                 <Button Name="ModeAttackButton" Text="Атака" MinWidth="60" Margin="0 0 4 0" ToggleMode="True" />
                 <Button Name="ModeMoveButton" Text="Сюда" MinWidth="55" Margin="0 0 4 0" ToggleMode="True" />
-                <Button Name="ModeSmokeButton" Text="Дымы" MinWidth="65" Margin="0 0 4 0" ToggleMode="True" />
                 <Button Name="ModeMortarButton" Text="Миномет" MinWidth="80" ToggleMode="True" />
             </BoxContainer>
             <BoxContainer Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

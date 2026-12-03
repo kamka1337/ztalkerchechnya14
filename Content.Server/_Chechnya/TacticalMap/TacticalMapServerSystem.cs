@@ -34,7 +34,6 @@ public sealed class TacticalMapServerSystem : EntitySystem
 {
     private const double MarkerLifetimeSeconds = 30.0;
     private const double MortarCooldownSeconds = 240.0;
-    private const double SmokeCooldownSeconds = 150.0;
     private const double StrikeMarkerLifetimeSeconds = 55.0;
     private const float BaseNoStrikeRadius = 15.0f;
 
@@ -58,14 +57,12 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
     private enum PendingShellAction : byte
     {
-        SmokeWhistle = 0,
-        MortarWhistle = 1,
-        MortarImpact = 2
+        MortarWhistle = 0,
+        MortarImpact = 1
     }
 
     private readonly List<(byte Team, Vector2 Position, TacticalMarkerType Type, TimeSpan ExpiresAt)> _markers = new();
     private readonly Dictionary<byte, TimeSpan> _mortarCooldowns = new();
-    private readonly Dictionary<byte, TimeSpan> _smokeCooldowns = new();
     private readonly List<(TimeSpan SpawnAt, MapId MapId, Vector2 Position, PendingShellAction Action)> _pendingShells = new();
 
     public override void Initialize()
@@ -83,7 +80,6 @@ public sealed class TacticalMapServerSystem : EntitySystem
     {
         _markers.Clear();
         _mortarCooldowns.Clear();
-        _smokeCooldowns.Clear();
         _pendingShells.Clear();
     }
 
@@ -105,9 +101,6 @@ public sealed class TacticalMapServerSystem : EntitySystem
             var coords = new MapCoordinates(shell.Position, shell.MapId);
             switch (shell.Action)
             {
-                case PendingShellAction.SmokeWhistle:
-                    Spawn("ChechnyaSmokeIncoming", coords);
-                    break;
                 case PendingShellAction.MortarWhistle:
                     Spawn("ChechnyaMortarWhistle", coords);
                     break;
@@ -160,17 +153,12 @@ public sealed class TacticalMapServerSystem : EntitySystem
 
         var now = _timing.CurTime;
 
-        if (ev.MarkerType is TacticalMarkerType.MortarStrike or TacticalMarkerType.SmokeStrike)
+        if (ev.MarkerType == TacticalMarkerType.MortarStrike)
         {
-            var isMortar = ev.MarkerType == TacticalMarkerType.MortarStrike;
-            var cooldowns = isMortar ? _mortarCooldowns : _smokeCooldowns;
-            var cooldownSec = isMortar ? MortarCooldownSeconds : SmokeCooldownSeconds;
-
-            if (cooldowns.TryGetValue(team, out var readyAt) && readyAt > now)
+            if (_mortarCooldowns.TryGetValue(team, out var readyAt) && readyAt > now)
             {
                 var rem = (int) Math.Ceiling((readyAt - now).TotalSeconds);
-                var kindName = isMortar ? "Миномет" : "Дымовая завеса";
-                _popup.PopupEntity($"{kindName} перезаряжается ({rem} сек)!", playerUid, playerUid);
+                _popup.PopupEntity($"Миномет перезаряжается ({rem} сек)!", playerUid, playerUid);
                 RaiseNetworkEvent(BuildMapData(playerUid), args.SenderSession.Channel);
                 return;
             }
@@ -182,11 +170,11 @@ public sealed class TacticalMapServerSystem : EntitySystem
                 return;
             }
 
-            cooldowns[team] = now + TimeSpan.FromSeconds(cooldownSec);
+            _mortarCooldowns[team] = now + TimeSpan.FromSeconds(MortarCooldownSeconds);
 
-            var count = isMortar ? 16 : 6;
-            var spread = isMortar ? 10.0f : 8.5f;
-            var stagger = 45.0 / Math.Max(1, count - 1);
+            const int count = 16;
+            const float spread = 10.0f;
+            var stagger = 45.0 / (count - 1);
 
             for (var i = 0; i < count; i++)
             {
@@ -194,23 +182,14 @@ public sealed class TacticalMapServerSystem : EntitySystem
                 var jitter = i == 0 ? 0.0 : _random.NextFloat(-0.5f, 0.5f);
                 var delay = Math.Max(7.0, 7.0 + i * stagger + jitter);
                 var pos = ev.WorldPosition + offset;
-                if (isMortar)
-                {
-                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, pos, PendingShellAction.MortarWhistle));
-                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay + 3.0), mapId, pos, PendingShellAction.MortarImpact));
-                }
-                else
-                {
-                    _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, pos, PendingShellAction.SmokeWhistle));
-                }
+                _pendingShells.Add((now + TimeSpan.FromSeconds(delay), mapId, pos, PendingShellAction.MortarWhistle));
+                _pendingShells.Add((now + TimeSpan.FromSeconds(delay + 3.0), mapId, pos, PendingShellAction.MortarImpact));
             }
 
             PruneExpiredMarkers();
             _markers.Add((team, ev.WorldPosition, ev.MarkerType, now + TimeSpan.FromSeconds(StrikeMarkerLifetimeSeconds)));
 
-            var msg = isMortar
-                ? "[ШТАБ] Запрошен минометный обстрел (45 сек). Первый прилет через 10 сек!"
-                : "[ШТАБ] Запрошена дымовая завеса (45 сек). Первый прилет через 10 сек!";
+            const string msg = "[ШТАБ] Запрошен минометный обстрел (45 сек). Первый прилет через 10 сек!";
             _popup.PopupEntity(msg, playerUid, playerUid);
             NotifyTeamOfficers(team, msg);
 
@@ -311,17 +290,12 @@ public sealed class TacticalMapServerSystem : EntitySystem
         if (_mortarCooldowns.TryGetValue(playerTeam, out var mortarReadyAt) && mortarReadyAt > _timing.CurTime)
             mortarCd = (int) Math.Ceiling((mortarReadyAt - _timing.CurTime).TotalSeconds);
 
-        var smokeCd = 0;
-        if (_smokeCooldowns.TryGetValue(playerTeam, out var smokeReadyAt) && smokeReadyAt > _timing.CurTime)
-            smokeCd = (int) Math.Ceiling((smokeReadyAt - _timing.CurTime).TotalSeconds);
-
         var response = new TacticalMapDataEvent
         {
             PlayerPosition = playerPos,
             PlayerTeam = playerTeam,
             IsOfficer = HasComp<ChechnyaOfficerComponent>(playerUid),
-            MortarCooldownSeconds = mortarCd,
-            SmokeCooldownSeconds = smokeCd
+            MortarCooldownSeconds = mortarCd
         };
 
         PruneExpiredMarkers();

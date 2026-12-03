@@ -178,7 +178,6 @@ public sealed class TacticalMapControl : Control
                 TacticalMarkerType.Attack => (Color.FromHex("#F97316"), $"АТАКА ({marker.RemainingSeconds}с)"),
                 TacticalMarkerType.Move => (Color.FromHex("#06B6D4"), $"СЮДА ({marker.RemainingSeconds}с)"),
                 TacticalMarkerType.MortarStrike => (Color.FromHex("#DC2626"), $"МИНОМЕТ ({marker.RemainingSeconds}с)"),
-                TacticalMarkerType.SmokeStrike => (Color.FromHex("#94A3B8"), $"ДЫМЫ ({marker.RemainingSeconds}с)"),
                 _ => (Color.White, "")
             };
             handle.DrawCircle(sPos, 9f, mColor, false);

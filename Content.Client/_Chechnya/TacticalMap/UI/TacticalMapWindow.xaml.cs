@@ -25,13 +25,12 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         ModeEnemyButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Enemy);
         ModeAttackButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Attack);
         ModeMoveButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.Move);
-        ModeSmokeButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.SmokeStrike);
         ModeMortarButton.OnPressed += _ => SetMarkerMode(TacticalMarkerType.MortarStrike);
 
         MapControl.OnPlaceMarkerRequested += (pos, type) =>
         {
             OnPlaceMarker?.Invoke(pos, type);
-            if (type is TacticalMarkerType.MortarStrike or TacticalMarkerType.SmokeStrike)
+            if (type == TacticalMarkerType.MortarStrike)
                 SetMarkerMode(TacticalMarkerType.None);
         };
     }
@@ -43,7 +42,6 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         ModeEnemyButton.Pressed = type == TacticalMarkerType.Enemy;
         ModeAttackButton.Pressed = type == TacticalMarkerType.Attack;
         ModeMoveButton.Pressed = type == TacticalMarkerType.Move;
-        ModeSmokeButton.Pressed = type == TacticalMarkerType.SmokeStrike;
         ModeMortarButton.Pressed = type == TacticalMarkerType.MortarStrike;
     }
 
@@ -60,14 +58,9 @@ public sealed partial class TacticalMapWindow : DefaultWindow
         if (!msg.IsOfficer && MapControl.ActiveMarkerType != TacticalMarkerType.None)
             SetMarkerMode(TacticalMarkerType.None);
 
-        var smokeCd = msg.SmokeCooldownSeconds;
         var mortarCd = msg.MortarCooldownSeconds;
-        ModeSmokeButton.Disabled = smokeCd > 0;
         ModeMortarButton.Disabled = mortarCd > 0;
-        ModeSmokeButton.Text = smokeCd > 0 ? $"Дымы ({smokeCd}с)" : "Дымы";
         ModeMortarButton.Text = mortarCd > 0 ? $"Миномет ({mortarCd}с)" : "Миномет";
-        if (smokeCd > 0 && MapControl.ActiveMarkerType == TacticalMarkerType.SmokeStrike)
-            SetMarkerMode(TacticalMarkerType.None);
         if (mortarCd > 0 && MapControl.ActiveMarkerType == TacticalMarkerType.MortarStrike)
             SetMarkerMode(TacticalMarkerType.None);
 
